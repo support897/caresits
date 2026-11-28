@@ -320,12 +320,6 @@ async function bookings(el){
 }
 
 /* ---------- me ---------- */
-const FONTS={atkinson:["Atkinson Hyperlegible","Atkinson,system-ui,sans-serif",null],inter:["Inter","Inter,system-ui,sans-serif","Inter:wght@400;700"],lexend:["Lexend","Lexend,system-ui,sans-serif","Lexend:wght@400;700"],opensans:["Open Sans","'Open Sans',system-ui,sans-serif","Open+Sans:wght@400;700"],nunito:["Nunito Sans","'Nunito Sans',system-ui,sans-serif","Nunito+Sans:wght@400;700"],verdana:["Verdana","Verdana,Geneva,sans-serif",null],arial:["Arial","Arial,Helvetica,sans-serif",null],system:["Phone default","system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",null]};
-function applyFont(k){const f=FONTS[k]||FONTS.atkinson;if(f[2]&&!document.getElementById("gf-"+k)){const l=document.createElement("link");l.id="gf-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+f[2]+"&display=swap";document.head.appendChild(l)}
- let st=document.getElementById("fontov");if(!st){st=document.createElement("style");st.id="fontov";document.head.appendChild(st)}
- st.textContent=k==="atkinson"&&!localStorage.getItem("csfont")?"":`body,button,input,select,textarea{font-family:${f[1]} !important}h1,h2,h3,h4,.brand,.tinitial,.ph{font-family:${f[1]} !important;font-weight:700 !important;letter-spacing:0 !important}`}
-applyFont(localStorage.getItem("csfont")||"atkinson");
-function fontPanel(){const b=$("#fz");if(!b)return;const cur=localStorage.getItem("csfont")||"atkinson";b.innerHTML=Object.entries(FONTS).map(([k,f])=>`<button class="chip ${k===cur?"on":""}" data-fk="${k}" style="font-family:${f[1]}">${f[0]}</button>`).join("");b.querySelectorAll("[data-fk]").forEach(x=>x.onclick=()=>{localStorage.setItem("csfont",x.dataset.fk);applyFont(x.dataset.fk);fontPanel()})}
 const COUNTRIES=["Australia","New Zealand","United Kingdom","Ireland","Canada","United States","Germany","Netherlands","France","Italy","Spain"];
 const VISAS=["Visa approved","I live there already","Need to check"];
 function visaPanel(){const box=$("#vz");if(!box)return;const au=prof.types.includes("au_pair");if(!au)return;
@@ -345,14 +339,12 @@ function meView(el){
  <div class="panel"><label class="fld">First name</label><input id="nm" value="${esc(prof.name)}" maxlength="30"><label class="fld">Postcode</label><input id="pc" value="${esc(prof.pc)}" maxlength="10">${fam?`<label class="fld">Kids ages, separated by commas. No names.</label><input id="ak" value="${esc(prof.kids.join(", "))}">`:`<label class="fld">Rate per hour</label><input id="rt" type="number" value="${prof.rate||""}"><label class="fld">Years with children</label><input id="yr" type="number" value="${prof.years||0}">`}<label class="fld">About you</label><textarea id="ab" rows="3" maxlength="300">${esc(prof.about)}</textarea><div class="err" id="er"></div><button class="btn" id="sv" style="width:100%">Save</button></div>
  ${fam?"":`<div class="panel"><b>Get paid</b><p class="mut">Set up payouts with Stripe. You keep 100 percent of your rate. Note: your first payout can take longer while Stripe checks your account.</p><button class="btn sm" id="po">Set up payouts</button></div>`}
  <div id="vz"></div>
- <div class="panel"><b>Text style</b><p class="mut">Pick the one that is easiest to read.</p><div class="chips" id="fz"></div></div>
  <button class="btn ghost" id="tr" style="width:100%;margin-bottom:10px">Take the tour</button>
  <button class="btn ghost" id="pk" style="width:100%;margin-bottom:10px">What matters to me (change my picks)</button>
  <button class="btn ghost" id="lo" style="width:100%">Log out</button>`;
  if($("#pk"))$("#pk").onclick=()=>setupView(true);
  visaPanel();
  if($("#tr"))$("#tr").onclick=()=>tour(0);
- fontPanel();
  fetch(API+"/stats?uid="+me.uid).then(r=>r.json()).then(s=>{$("#st").innerHTML=`<span class="pill sun">${s.done} jobs done</span><span class="pill sky">${s.done+s.cancelled?Math.round(s.done/(s.done+s.cancelled)*100)+"% completed":"New here"}</span>${s.strikes?`<span class="pill">${s.strikes} strike${s.strikes>1?"s":""}${s.status==="paused"?" (paused)":s.status==="closed"?" (closed)":""}</span>`:""}`}).catch(()=>{});
  $("#sv").onclick=async()=>{const nm=$("#nm").value.trim(),ab=$("#ab").value.trim();if(bad(nm+" "+ab))return $("#er").textContent="No emails or phone numbers";const card={};if(fam){card.kids=($("#ak").value.match(/\d+/g)||[]).slice(0,8).map(a=>({ageYears:+a}))}else{if(+$("#rt").value>0)card.rate=+$("#rt").value;card.experienceYears=Math.max(0,Math.min(60,+$("#yr").value||0))}
   try{await saveProfile({name:nm,postcode:$("#pc").value.trim(),about:ab,card});await loadProf();toast("Saved");shell()}catch(e){$("#er").textContent="Could not save: "+e.code}};
@@ -362,7 +354,7 @@ function meView(el){
 }
 
 let rawProf=null;async function loadProf(){const s=await getDoc(doc(db,"profiles",me.uid));rawProf=s.exists()?s.data():null;prof=s.exists()?person(me.uid,s.data()):null;return prof}
-const TOUR=[["Hi, I am Bun","I will show you around. It takes one minute. You can skip any time.","discover"],["Find your match","Swipe the card right to heart, left to pass. Tap the sides of the photo for more photos. Scroll down for why you match.","discover"],["Map and list","Use Deck, Map and List at the top to see people near you your way.","discover"],["Urgent jobs","Families post urgent jobs here. Carers near them can say yes fast.","urgent"],["Messages","Say hi here. Phone numbers and emails are blocked, so everyone stays safe.","messages"],["Bookings","Your jobs and calendar live here. Accept, cancel, pay and review.","bookings"],["Me","Change your picks, set up payouts and choose an easier font here. Tap Take the tour to see this again.","me"]];
+const TOUR=[["Hi, I am Bun","I will show you around. It takes one minute. You can skip any time.","discover"],["Find your match","Swipe the card right to heart, left to pass. Tap the sides of the photo for more photos. Scroll down for why you match.","discover"],["Map and list","Use Deck, Map and List at the top to see people near you your way.","discover"],["Urgent jobs","Families post urgent jobs here. Carers near them can say yes fast.","urgent"],["Messages","Say hi here. Phone numbers and emails are blocked, so everyone stays safe.","messages"],["Bookings","Your jobs and calendar live here. Accept, cancel, pay and review.","bookings"],["Me","Change your picks, set up payouts here. Tap Take the tour to see this again.","me"]];
 function tour(i=0){const t=TOUR[i];document.getElementById("tour")?.remove();if(!t){localStorage.setItem("cstour_"+me.uid,"1");return}
  if(tab!==t[2]){tab=t[2];shell()}
  document.body.insertAdjacentHTML("beforeend",`<div id="tour" style="position:fixed;left:0;right:0;bottom:0;z-index:80;padding:14px"><div class="card" style="max-width:520px;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div class="row" style="margin:0;align-items:center;gap:12px">${bun()}<div><b style="font-size:19px">${t[0]}</b><div class="mut">${t[1]}</div></div></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="tk">Skip tour</button><button class="btn" id="tn" style="flex:1">${i===TOUR.length-1?"Done":"Next"} (${i+1}/${TOUR.length})</button></div></div></div>`);

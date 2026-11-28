@@ -42,7 +42,7 @@ struct Header: View {
     var body: some View {
         HStack(spacing: 12) {
             BrandIcon(kind: role.icon, size: 22, color: Color(hex: 0x2D2A35), mono: true).frame(width: 42, height: 42).background(role.sign).clipShape(Circle()).accessibilityLabel(role.name)
-            VStack(alignment: .leading, spacing: 2) { Text(title).font(Brand.title(26)).foregroundStyle(Brand.titleColor); if !subtitle.isEmpty { Text(subtitle).font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted) } }
+            VStack(alignment: .leading, spacing: 2) { Text(title).font(Brand.title(26)).foregroundStyle(Brand.titleColor); if !subtitle.isEmpty { Text(subtitle).font(.custom("Lexend", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted) } }
             Spacer(); BunnyView(size: 36)
         }.padding(.horizontal, 20).padding(.top, 8)
     }
@@ -94,7 +94,7 @@ struct PhotoSetView: View {
             VStack {
                 HStack { Spacer(); Button { dismiss() } label: { BrandIcon(kind: .cross, size: 20, color: Color(hex: 0x2D2A35), mono: true).frame(width: 40, height: 40).background(Brand.porcelain).clipShape(Circle()) } }
                 Spacer()
-                if keys.count > 1 { Text("\(index + 1) of \(keys.count)").foregroundStyle(Brand.porcelain).font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)) }
+                if keys.count > 1 { Text("\(index + 1) of \(keys.count)").foregroundStyle(Brand.porcelain).font(.custom("Lexend", size: 15, relativeTo: .subheadline)) }
             }.padding(20)
         }.accessibilityIdentifier("photoSet")
     }

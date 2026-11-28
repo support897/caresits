@@ -10,7 +10,7 @@ struct TickCard: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 BrandIcon(kind: icon ?? (on ? .checkCircle : .circle), size: 26, color: Color(hex: 0xC2345B))
-                Text(label).font(.custom("Atkinson Hyperlegible", size: 14).weight(.bold)).multilineTextAlignment(.center).foregroundStyle(Brand.ink)
+                Text(label).font(.custom("Lexend", size: 14).weight(.bold)).multilineTextAlignment(.center).foregroundStyle(Brand.ink)
                     .lineLimit(3).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 84).padding(.horizontal, 6).padding(.vertical, 8)
@@ -136,13 +136,13 @@ struct AskingView: View {
         let cur = secs[min(step, secs.count - 1)]
         return ScrollView { VStack(alignment: .leading, spacing: 18) {
             Text("Tick what you are asking for.").font(Brand.title(28)).foregroundStyle(Brand.titleColor).frame(maxWidth: .infinity, alignment: .center).padding(.horizontal, 56).accessibilityIdentifier("askingTitle")
-            Text("One tap ticks a pick. No typing.").font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center)
-            Text(showAll ? "Everything in one place" : "Step \(min(step, secs.count - 1) + 1) of \(secs.count)").font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center).accessibilityIdentifier("askingStep")
-            if !saveErr.isEmpty { Text(saveErr).font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.ink).padding(.horizontal, 20) }
+            Text("One tap ticks a pick. No typing.").font(.custom("Lexend", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center)
+            Text(showAll ? "Everything in one place" : "Step \(min(step, secs.count - 1) + 1) of \(secs.count)").font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center).accessibilityIdentifier("askingStep")
+            if !saveErr.isEmpty { Text(saveErr).font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.ink).padding(.horizontal, 20) }
             ForEach(showAll ? secs : [cur]) { sec in
             VStack(alignment: .leading, spacing: 10) {
                 Text(sec.title).font(Brand.title(20)).foregroundStyle(Brand.titleColor).padding(.horizontal, 20)
-                Text(sec.note).font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).padding(.horizontal, 20)
+                Text(sec.note).font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).padding(.horizontal, 20)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(sec.picks) { p in TickCard(label: p.label, icon: p.icon, on: isOn(p)) { tap(p) } }
                 }.padding(.horizontal, 20)
@@ -150,7 +150,7 @@ struct AskingView: View {
             }.accessibilityIdentifier("sec-\(sec.id)")
             }
             HStack(spacing: 12) {
-                if step > 0 && !showAll { Button("Back") { withAnimation { step -= 1 } }.font(.custom("Atkinson Hyperlegible", size: 16).weight(.semibold)).foregroundStyle(Brand.strongPink).accessibilityIdentifier("asking-back") }
+                if step > 0 && !showAll { Button("Back") { withAnimation { step -= 1 } }.font(.custom("Lexend", size: 16).weight(.semibold)).foregroundStyle(Brand.strongPink).accessibilityIdentifier("asking-back") }
                 Spacer()
                 if !showAll && min(step, secs.count - 1) < secs.count - 1 {
                     BigButton(title: "Next") { withAnimation { step += 1 } }.frame(maxWidth: 200).accessibilityIdentifier("asking-next")

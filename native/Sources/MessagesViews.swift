@@ -55,7 +55,7 @@ struct MessagesView: View {
                 else if store.rows.isEmpty { EmptyHint(icon: .chat, text: "Match with someone, then say hello") }
                 ForEach(store.rows) { r in
                     NavigationLink { ChatView(rel: r.rel, other: r.other) } label: {
-                        Card { HStack(spacing: 12) { PhotoView(key: r.other?.photoKey ?? "", size: 52, fallback: r.other?.role.icon ?? .bunny); VStack(alignment: .leading) { Text(r.other?.name ?? "…").font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold)).foregroundStyle(Brand.ink); Text(r.other.map { $0.side == "carer" ? $0.role.name : "Family" } ?? "").font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted) }; Spacer(); BrandIcon(kind: .chat, size: 16, color: Color(hex: 0x2D2A35), mono: true).frame(width: 30, height: 30).background(Brand.signMessage).clipShape(Circle()) } }
+                        Card { HStack(spacing: 12) { PhotoView(key: r.other?.photoKey ?? "", size: 52, fallback: r.other?.role.icon ?? .bunny); VStack(alignment: .leading) { Text(r.other?.name ?? "…").font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold)).foregroundStyle(Brand.ink); Text(r.other.map { $0.side == "carer" ? $0.role.name : "Family" } ?? "").font(.custom("Lexend", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted) }; Spacer(); BrandIcon(kind: .chat, size: 16, color: Color(hex: 0x2D2A35), mono: true).frame(width: 30, height: 30).background(Brand.signMessage).clipShape(Circle()) } }
                     }.buttonStyle(.plain).padding(.horizontal, 20)
                 }
             }.padding(.bottom, 100) }
@@ -92,7 +92,7 @@ struct ChatView: View {
                 }.padding(14) }
                 .onChange(of: msgs.count) { _, _ in if let l = msgs.last { withAnimation { proxy.scrollTo(l.id, anchor: .bottom) } } }
             }
-            if !err.isEmpty { Text(err).font(.custom("Atkinson Hyperlegible", size: 12, relativeTo: .caption)).foregroundStyle(Brand.ink) }
+            if !err.isEmpty { Text(err).font(.custom("Lexend", size: 12, relativeTo: .caption)).foregroundStyle(Brand.ink) }
             HStack(spacing: 10) {
                 PhotosPicker(selection: $pick, matching: .images) {
                     ZStack { if sending { ProgressView() } else { BrandIcon(kind: .camera, size: 24, color: s.role.tint) } }.frame(width: 44, height: 44).background(Brand.field).clipShape(Circle())

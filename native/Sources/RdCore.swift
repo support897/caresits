@@ -33,9 +33,9 @@ enum RdC {
 }
 
 enum RdF {
-    static func title(_ s: CGFloat) -> Font { return Font.custom("Fraunces-Black", size: s) }
-    static func body(_ s: CGFloat = 17) -> Font { return Font.custom("Atkinson Hyperlegible", size: s) }
-    static func bold(_ s: CGFloat = 17) -> Font { return Font.custom("Atkinson Hyperlegible", size: s).bold() }
+    static func title(_ s: CGFloat) -> Font { return Font.custom("Lexend-Bold", size: s) }
+    static func body(_ s: CGFloat = 17) -> Font { return Font.custom("Lexend", size: s) }
+    static func bold(_ s: CGFloat = 17) -> Font { return Font.custom("Lexend", size: s).bold() }
 }
 
 // ----- icons -----

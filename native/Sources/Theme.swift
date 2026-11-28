@@ -58,9 +58,9 @@ enum Brand {
     static var line: Color { pick == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.08) }
     /// Titles are Fraunces Black in the strong pink. Body text is Atkinson Hyperlegible.
     static var titleColor: Color { strongPink }
-    static func title(_ size: CGFloat) -> Font { .custom("Fraunces-Black", size: size) }
+    static func title(_ size: CGFloat) -> Font { .custom("Lexend-Bold", size: size) }
     /// Body font of record: Atkinson Hyperlegible (the brand sheet), bundled in Resources.
-    static let body = Font.custom("Atkinson Hyperlegible", size: 17)
+    static let body = Font.custom("Lexend", size: 17)
 }
 
 /// The four different apps inside one app. Everything role specific hangs off this.
@@ -91,7 +91,7 @@ struct BigButton: View {
     let title: String; var tint: Color = Brand.bunny; var busy = false; var icon: BI? = nil; let action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) { if busy { ProgressView().tint(Color(hex: 0x2D2A35)) }; if let icon { BrandIcon(kind: icon, size: 20, color: Color(hex: 0x2D2A35), mono: true) }; Text(title).font(.custom("Atkinson Hyperlegible", size: 18).weight(.semibold)) }
+            HStack(spacing: 8) { if busy { ProgressView().tint(Color(hex: 0x2D2A35)) }; if let icon { BrandIcon(kind: icon, size: 20, color: Color(hex: 0x2D2A35), mono: true) }; Text(title).font(.custom("Lexend", size: 18).weight(.semibold)) }
                 .frame(maxWidth: .infinity, minHeight: 52).background(tint).foregroundStyle(Color(hex: 0x2D2A35)).clipShape(RoundedRectangle(cornerRadius: 16))
         }.disabled(busy)
     }
@@ -100,7 +100,7 @@ struct BigButton: View {
 struct Chip: View {
     let text: String; var on = false; var tint: Color = Brand.bunny; var icon: BI? = nil
     var body: some View {
-        HStack(spacing: 6) { if let icon { BrandIcon(kind: icon, size: 16, color: on ? Color(hex: 0x2D2A35) : Brand.ink, mono: on) }; Text(text) }.font(.custom("Atkinson Hyperlegible", size: 16).weight(.medium)).padding(.horizontal, 14).padding(.vertical, 9)
+        HStack(spacing: 6) { if let icon { BrandIcon(kind: icon, size: 16, color: on ? Color(hex: 0x2D2A35) : Brand.ink, mono: on) }; Text(text) }.font(.custom("Lexend", size: 16).weight(.medium)).padding(.horizontal, 14).padding(.vertical, 9)
             .background(on ? tint : Brand.card).foregroundStyle(on ? Color(hex: 0x2D2A35) : Brand.ink)
             .overlay(Capsule().stroke(Brand.bunny.opacity(0.7), lineWidth: 1.5)).clipShape(Capsule())
     }

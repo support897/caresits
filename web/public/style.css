@@ -1,11 +1,10 @@
-@font-face{font-family:Fraunces;src:url(fonts/Fraunces-Black.ttf);font-weight:900}
-@font-face{font-family:Atkinson;src:url(fonts/Atkinson-Regular.ttf);font-weight:400}
-@font-face{font-family:Atkinson;src:url(fonts/Atkinson-Bold.ttf);font-weight:700}
+@font-face{font-family:Lexend;src:url(fonts/Lexend-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Lexend;src:url(fonts/Lexend-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
 :root{--ink:#2D2A35;--pink:#F4A9BC;--blush:#F6CBD3;--ras:#C2345B;--sky:#B9D6EC;--sun:#F6D67C;--mut:#6b6676;--line:#f1d9df}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:Atkinson,system-ui,sans-serif;color:var(--ink);background:#fff;font-size:17px;line-height:1.4;overflow-x:hidden}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:900;margin:0;line-height:1.05;letter-spacing:-.01em}
+body{margin:0;font-family:Lexend,system-ui,sans-serif;color:var(--ink);background:#fff;font-size:17px;line-height:1.4;overflow-x:hidden}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;font-weight:700;margin:0;line-height:1.05;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:15px 28px;font-weight:700;font-size:17px;cursor:pointer;background:var(--ras);color:#fff;text-decoration:none;box-shadow:0 6px 0 #8f2342;transition:transform .12s,box-shadow .12s}
@@ -15,7 +14,7 @@ a{color:inherit}
 .btn[disabled]{opacity:.5;pointer-events:none}
 /* landing */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px clamp(16px,4vw,48px);background:rgba(255,255,255,.9);backdrop-filter:blur(10px)}
-.brand{display:flex;align-items:center;gap:8px;font-family:Fraunces;font-weight:900;font-size:24px;color:var(--ras);text-decoration:none}
+.brand{display:flex;align-items:center;gap:8px;font-family:Lexend;font-weight:700;font-size:24px;color:var(--ras);text-decoration:none}
 .brand img{height:34px;width:auto}
 .top .sp{flex:1}
 .hero{position:relative;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:24px;padding:clamp(20px,5vw,64px) clamp(16px,6vw,96px);min-height:calc(100vh - 60px);overflow:hidden;background:radial-gradient(circle at 80% 20%,var(--blush),transparent 55%),radial-gradient(circle at 10% 90%,#e6f1fa,transparent 50%)}
@@ -33,7 +32,7 @@ a{color:inherit}
 @keyframes wob{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.03)}}
 @keyframes morph{0%,100%{border-radius:46% 54% 40% 60%/55% 45% 55% 45%}50%{border-radius:58% 42% 56% 44%/42% 58% 42% 58%}}
 .marq{overflow:hidden;background:var(--ras);color:#fff;padding:14px 0;transform:rotate(-1deg);margin:-10px -10px 0}
-.marq div{display:flex;gap:48px;white-space:nowrap;width:max-content;animation:mq 22s linear infinite;font-family:Fraunces;font-weight:900;font-size:26px}
+.marq div{display:flex;gap:48px;white-space:nowrap;width:max-content;animation:mq 22s linear infinite;font-family:Lexend;font-weight:700;font-size:26px}
 @keyframes mq{to{transform:translateX(-50%)}}
 .sec{padding:clamp(48px,8vw,110px) clamp(16px,6vw,96px)}
 .feat{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(20px,5vw,72px)}
@@ -46,7 +45,7 @@ a{color:inherit}
 .reveal{opacity:0;transform:translateY(40px);transition:all .7s cubic-bezier(.2,.8,.2,1)}.reveal.in{opacity:1;transform:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center}
 .stat{background:var(--ink);color:#fff;border-radius:32px;padding:28px 10px}
-.stat b{display:block;font-family:Fraunces;font-size:clamp(34px,6vw,64px);color:var(--sun)}
+.stat b{display:block;font-family:Lexend;font-size:clamp(34px,6vw,64px);color:var(--sun)}
 .final{text-align:center;background:linear-gradient(135deg,var(--pink),var(--blush));border-radius:48px;margin:0 clamp(12px,4vw,60px) 48px;padding:clamp(36px,7vw,90px) 20px;position:relative;overflow:hidden}
 .final h2{font-size:clamp(36px,6vw,80px);margin-bottom:22px}
 .final .bun{width:120px;display:block;margin:0 auto 10px;animation:hop 2.4s ease-in-out infinite}
@@ -75,7 +74,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ras)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .person{background:#fff;border:2px solid var(--line);border-radius:28px;overflow:hidden;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column}
 .person:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(194,52,91,.15)}
-.ph{aspect-ratio:4/3;background:linear-gradient(135deg,var(--blush),var(--sky));display:grid;place-items:center;font-family:Fraunces;font-size:64px;color:#fff;position:relative;overflow:hidden}
+.ph{aspect-ratio:4/3;background:linear-gradient(135deg,var(--blush),var(--sky));display:grid;place-items:center;font-family:Lexend;font-size:64px;color:#fff;position:relative;overflow:hidden}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .pb h3{font-size:22px}.mut{color:var(--mut);font-size:15px}
@@ -121,7 +120,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ras)}
 .tdeck{position:relative;max-width:520px;margin:6px auto 0;border-radius:28px;overflow:hidden;border:2px solid var(--line);background:#fff;box-shadow:0 14px 30px rgba(194,52,91,.12)}
 .tscroll{height:calc(100dvh - 170px);min-height:480px;overflow-y:auto}
 .thero{position:relative;height:calc(100dvh - 170px);min-height:480px;background:linear-gradient(135deg,var(--blush),var(--sky)) center/cover no-repeat;cursor:pointer;user-select:none}
-.thero.hasp .tinitial{display:none}.tinitial{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:140px;font-family:Fraunces;font-size:120px;color:#fff;pointer-events:none}
+.thero.hasp .tinitial{display:none}.tinitial{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:140px;font-family:Lexend;font-size:120px;color:#fff;pointer-events:none}
 .thero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,rgba(0,0,0,.35));pointer-events:none}
 .tdots{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:2;pointer-events:none}.tdots i{flex:1;height:3px;border-radius:9px;background:rgba(255,255,255,.5)}.tdots i.on{background:#fff}
 .tinfo{position:absolute;left:12px;right:12px;bottom:96px;z-index:2;background:rgba(255,255,255,.95);border-radius:28px;padding:14px;display:grid;gap:8px}

@@ -56,7 +56,7 @@ struct RainbowView: View {
         let showName = d.name != nil && i >= donors.count - 8
         return Group {
             if showName, let n = d.name {
-                Text(n).font(.custom("Atkinson Hyperlegible", size: 9, relativeTo: .caption2).weight(.bold)).foregroundStyle(Color(hex: 0x2D2A35))
+                Text(n).font(.custom("Lexend", size: 9, relativeTo: .caption2).weight(.bold)).foregroundStyle(Color(hex: 0x2D2A35))
                     .padding(.horizontal, 4).padding(.vertical, 1).background(colour).clipShape(Capsule())
                     .overlay(Capsule().stroke(Color.white, lineWidth: 1))
             } else if d.name == nil {
@@ -80,8 +80,8 @@ struct KindCloud: View {
             }.foregroundStyle(Color.white)
             RoundedRectangle(cornerRadius: 16).fill(Color.white).frame(height: 30).offset(y: 8)
             VStack(spacing: 1) {
-                Text(donor.message ?? "").font(.custom("Atkinson Hyperlegible", size: 12, relativeTo: .caption)).foregroundStyle(Brand.ink).lineLimit(2)
-                Text(donor.name ?? "A kind human").font(.custom("Atkinson Hyperlegible", size: 10, relativeTo: .caption2)).foregroundStyle(Brand.muted)
+                Text(donor.message ?? "").font(.custom("Lexend", size: 12, relativeTo: .caption)).foregroundStyle(Brand.ink).lineLimit(2)
+                Text(donor.name ?? "A kind human").font(.custom("Lexend", size: 10, relativeTo: .caption2)).foregroundStyle(Brand.muted)
             }.padding(.horizontal, 14).frame(maxWidth: 190)
         }.shadow(color: Color.black.opacity(0.08), radius: 4, y: 2)
     }
@@ -125,7 +125,7 @@ struct KindWallView: View {
             ScrollView { VStack(spacing: 12) {
                 RainbowView(donors: donors).padding(.top, 6)
                 if donors.isEmpty {
-                    Text("Be one of the first in this rainbow.").font(.custom("Atkinson Hyperlegible", size: 16, relativeTo: .body)).foregroundStyle(Brand.muted).padding(.top, 10)
+                    Text("Be one of the first in this rainbow.").font(.custom("Lexend", size: 16, relativeTo: .body)).foregroundStyle(Brand.muted).padding(.top, 10)
                 }
                 ForEach(donors) { d in
                     Card {
@@ -133,11 +133,11 @@ struct KindWallView: View {
                             BunnyView(size: 26, mood: .hello)
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
-                                    Text(d.name ?? "A kind human").font(.custom("Atkinson Hyperlegible", size: 16, relativeTo: .body).weight(.semibold))
+                                    Text(d.name ?? "A kind human").font(.custom("Lexend", size: 16, relativeTo: .body).weight(.semibold))
                                     if d.name == nil { BrandIcon(kind: .heart, size: 14, color: Brand.bunny, mono: true) }
                                 }
-                                if let m = d.message, !m.isEmpty { Text(m).font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .body)).foregroundStyle(Brand.ink) }
-                                Text(d.monthYear).font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
+                                if let m = d.message, !m.isEmpty { Text(m).font(.custom("Lexend", size: 15, relativeTo: .body)).foregroundStyle(Brand.ink) }
+                                Text(d.monthYear).font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
                             }
                             Spacer()
                         }
@@ -163,14 +163,14 @@ struct KindnessView: View {
         ScrollView { VStack(spacing: 14) {
             BunnyView(size: 104, mood: .celebrate).padding(.top, 6)
             Text("Join the AI kindness revolution").font(Brand.title(29)).foregroundStyle(Brand.titleColor).multilineTextAlignment(.center)
-            Text("Your gift keeps matching free for families and carers.").font(.custom("Atkinson Hyperlegible", size: 16, relativeTo: .body)).foregroundStyle(Brand.muted).multilineTextAlignment(.center)
+            Text("Your gift keeps matching free for families and carers.").font(.custom("Lexend", size: 16, relativeTo: .body)).foregroundStyle(Brand.muted).multilineTextAlignment(.center)
             CloudBand(donors: store.donors) { d in wallHighlight = d.id; showWall = true }
             Button { wallHighlight = nil; showWall = true } label: { RainbowView(donors: store.donors) }.buttonStyle(.plain).accessibilityIdentifier("kindnessRainbow")
-            Text("Touch the rainbow to see every name.").font(.custom("Atkinson Hyperlegible", size: 14, relativeTo: .subheadline)).foregroundStyle(Brand.muted)
+            Text("Touch the rainbow to see every name.").font(.custom("Lexend", size: 14, relativeTo: .subheadline)).foregroundStyle(Brand.muted)
             Text(store.donors.count >= 20 ? "\(store.donors.count) kind humans in this rainbow" : "Be one of the first in this rainbow")
-                .font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .body).weight(.semibold)).foregroundStyle(Brand.ink)
+                .font(.custom("Lexend", size: 15, relativeTo: .body).weight(.semibold)).foregroundStyle(Brand.ink)
             BigButton(title: "Give to keep it free", icon: .gift) { openURL(KindnessStore.giveURL) }.padding(.top, 4)
-            Text("Give only if you want. This app stays free for all.").font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
+            Text("Give only if you want. This app stays free for all.").font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
         }.padding(.horizontal, 20).padding(.bottom, 24) }
             .background(Brand.cream.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)

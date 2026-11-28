@@ -22,7 +22,7 @@ struct SettingsView: View {
         ScrollView { VStack(spacing: 14) {
             Header(role: role, title: "Settings", subtitle: "")
             Card { VStack(alignment: .leading, spacing: 8) {
-                Text("Look").font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold))
+                Text("Look").font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold))
                 HStack(spacing: 8) { ForEach(ThemePick.allCases, id: \.self) { p in
                     Button { ThemeStore.shared.pick = p; if let uid = s.uid { Task { try? await Backend.saveProfile(uid, card: ["theme": p.rawValue]) } } } label: {
                         Text(p.label).font(.footnote.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 8)
@@ -32,15 +32,15 @@ struct SettingsView: View {
                 } }
             } }.padding(.horizontal, 20)
             Card { VStack(alignment: .leading, spacing: 8) {
-                Text("Bunny").font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold))
-                Toggle("Turn the bunny down", isOn: $bunnyDown).font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)).tint(role.tint)
+                Text("Bunny").font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold))
+                Toggle("Turn the bunny down", isOn: $bunnyDown).font(.custom("Lexend", size: 15, relativeTo: .subheadline)).tint(role.tint)
             } }.padding(.horizontal, 20)
             if s.me?.side == "carer" {
                 Card { VStack(alignment: .leading, spacing: 8) {
-                    Text("Urgent posts").font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold))
-                    Toggle("Show me urgent posts", isOn: $urgentOn).font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)).tint(role.tint).accessibilityIdentifier("urgentToggle")
+                    Text("Urgent posts").font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold))
+                    Toggle("Show me urgent posts", isOn: $urgentOn).font(.custom("Lexend", size: 15, relativeTo: .subheadline)).tint(role.tint).accessibilityIdentifier("urgentToggle")
                     HStack {
-                        Text("Distance for urgent posts").font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline))
+                        Text("Distance for urgent posts").font(.custom("Lexend", size: 15, relativeTo: .subheadline))
                         Spacer()
                         Menu {
                             ForEach([10, 25, 50, 0], id: \.self) { k in Button(k == 0 ? "Any distance" : "\(k) km") { urgentRadius = k } }
@@ -49,20 +49,20 @@ struct SettingsView: View {
                 } }.padding(.horizontal, 20)
             }
             Card { VStack(alignment: .leading, spacing: 10) {
-                Text("Notifications").font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold))
+                Text("Notifications").font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold))
                 Toggle("New message", isOn: $nMessage).onChange(of: nMessage) { _ in Task { await Backend.syncDeviceKinds() } }
                 Toggle("A message waiting a day", isOn: $nReminder).onChange(of: nReminder) { _ in Task { await Backend.syncDeviceKinds() } }
                 Toggle("New booking request", isOn: $nBookingRequest)
                 Toggle("Booking confirmed", isOn: $nBookingConfirmed)
                 Toggle("Booking cancelled", isOn: $nBookingCancelled)
                 Toggle("An answer on the urgent board", isOn: $nUrgentAnswer)
-                Text("Only the essentials. One gentle nudge when a message has waited a day, never a stream.").font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
+                Text("Only the essentials. One gentle nudge when a message has waited a day, never a stream.").font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
             } }.padding(.horizontal, 20)
             Card { VStack(alignment: .leading, spacing: 10) {
-                Text("Account").font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold))
-                Button("Sign out") { s.signOut() }.font(.custom("Atkinson Hyperlegible", size: 17, relativeTo: .headline).weight(.bold))
-                Button("Delete my account", role: .destructive) { confirmDelete = true }.font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote))
-                if !err.isEmpty { Text(err).font(.custom("Atkinson Hyperlegible", size: 16, relativeTo: .callout)) }
+                Text("Account").font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold))
+                Button("Sign out") { s.signOut() }.font(.custom("Lexend", size: 17, relativeTo: .headline).weight(.bold))
+                Button("Delete my account", role: .destructive) { confirmDelete = true }.font(.custom("Lexend", size: 13, relativeTo: .footnote))
+                if !err.isEmpty { Text(err).font(.custom("Lexend", size: 16, relativeTo: .callout)) }
             } }.padding(.horizontal, 20)
         }.padding(.bottom, 100) }
         .background(Brand.cream.ignoresSafeArea())
@@ -71,7 +71,7 @@ struct SettingsView: View {
             if deleting {
                 VStack(spacing: 14) {
                     BunnyView(size: 96, mood: .rest)
-                    HStack(spacing: 10) { ProgressView(); Text("Deleting your account").font(.custom("Atkinson Hyperlegible", size: 20).weight(.semibold)).foregroundStyle(Brand.ink) }
+                    HStack(spacing: 10) { ProgressView(); Text("Deleting your account").font(.custom("Lexend", size: 20).weight(.semibold)).foregroundStyle(Brand.ink) }
                     if deleteSlow { Text("This is taking longer than usual. Please keep the app open.").multilineTextAlignment(.center).foregroundStyle(Brand.muted).padding(.horizontal, 40).accessibilityIdentifier("deleteSlow") }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Brand.cream.opacity(0.96).ignoresSafeArea()).accessibilityIdentifier("deleteBusy")
             }
