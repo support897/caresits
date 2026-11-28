@@ -74,7 +74,7 @@ function sections(side,types){
  if(au)S.unshift(AU);return S}
 function setupView(edit){
  const S={step:0,side:null,types:[],name:"",pc:"",co:"Australia",ages:[],rate:30,err:""};
- if(edit&&prof){S.side=prof.side;S.types=prof.types.length?prof.types:["nanny"];S.name=prof.name==="Member"?"":prof.name;S.pc=prof.pc;S.ages=prof.kids||[];S.rate=prof.rate||30;S.step=3}
+ if(edit&&prof){S.edit=true;S.side=prof.side;S.types=prof.types.length?prof.types:["nanny"];S.name=prof.name==="Member"?"":prof.name;S.pc=prof.pc;S.ages=prof.kids||[];S.rate=prof.rate||30;S.step=3}
  const c0=(prof&&prof.card)||{};
  const A={lists:{},flags:{},nums:{},dev:JSON.parse(localStorage.getItem("csdev_"+me.uid)||"{}"),nat:c0.nationality||null,natList:[],natOnly:false,open:null};
  for(const k of ["personality","routineStyle","activities","languages","tasks"])if(Array.isArray(c0[k]))A.lists[k]=c0[k];
@@ -99,28 +99,29 @@ function setupView(edit){
  const patch=()=>{const card={};for(const k of ["personality","routineStyle","activities","languages","tasks"])card[k]=(A.lists[k]||[]).length?A.lists[k]:null;for(const k of ["drives","ownCar","cooking","pets","petsOk"])card[k]=A.flags[k]?true:null;for(const k of ["payOffered","payFloor"])card[k]=A.nums[k]!=null?A.nums[k]:null;if(!fam())card.nationality=A.nat||null;
   const looking=fam()?(A.natOnly?{musts:{nationality:A.natList.length?A.natList:null},prefs:{nationality:null}}:{prefs:{nationality:A.natList.length?A.natList:null},musts:{nationality:null}}):null;return{card,looking}};
  const save=async skip=>{
-  if(!skip){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode");if(bad(S.name))return fail("No emails or numbers please")}
+  if(skip==="edit"){S.name=S.name||prof.name;S.pc=S.pc||prof.pc}else if(!skip){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode");if(bad(S.name))return fail("No emails or numbers please")}
   const side=S.side||"family",types=S.types.length?S.types:["nanny"],{card,looking}=patch();
   const go=$("#go");if(go)go.disabled=true;
   try{await saveProfile({side,name:S.name.trim()||"Member",postcode:S.pc.trim(),country:S.co,types,ages:S.ages,rate:S.rate,card,looking});await boot()}catch(x){if(go)go.disabled=false;fail("Could not save: "+(x.code||x.message))}};
  const fail=m=>{S.err=m;const e=$("#er");if(e)e.textContent=m};
  const draw=()=>{
-  const n=S.step,ss=secs(),last=n===total()-1;let title="",sub="",body="";
+  const n=S.step,ss=secs(),last=S.edit?true:n===total()-1;let title="",sub="",body="";
   if(n===0){title="What brings you here?";sub="Pick one. You can change this later.";body=`<div class="big">${[["family","I am looking for care","Nanny, babysitter or au pair for my children","home"],["carer","I give care","I am a nanny, babysitter or au pair","nanny"]].map(([k,t,d,i])=>`<button class="bigc ${S.side===k?"on":""}" data-side="${k}">${csi(i,38)}<span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div>`}
   else if(n===1){title=fam()?"What care fits?":"What do you do?";sub="Pick one or more. You can change this any time.";body=`<div class="big">${RT.map(([k,t,d,i])=>`<button class="bigc ${S.types.includes(k)?"on":""}" data-ty="${k}">${csi(i,38)}<span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div>`}
   else if(n===2){title="About you";sub=fam()?"Carers see your postcode, not your street.":"Families see your postcode, not your street.";body=`<label class="fld">First name</label><input id="nm" maxlength="30" value="${esc(S.name)}"><label class="fld">Postcode</label><input id="pc" maxlength="10" value="${esc(S.pc)}"><label class="fld">Country</label><select id="co">${["Australia","United Kingdom","Ireland","New Zealand","Canada","United States","Germany","Netherlands","France","Other"].map(c=>`<option ${c===S.co?"selected":""}>${c}</option>`).join("")}</select>`+(fam()?`<label class="fld">How old are your children? Tap to add. No names.</label><div class="chips">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" data-a="${a}">${a}</button>`).join("")}</div><div class="mut" id="ak">${S.ages.length?"Ages: "+S.ages.join(", "):"None added"} <a href="#" id="cl">clear</a></div>`:`<label class="fld">Your rate per hour (AUD)</label><input id="rt" type="number" min="15" max="120" value="${S.rate}">`)}
+  else if(S.edit){title="What matters to me";sub="Tap everything that fits. Nothing is hidden.";body=ss.map(sec=>{const op=sec.picks.filter(p=>A.open===p.id).map(p=>`<div class="opts"><div class="mut">${p.home[0]==="langs"?"Which languages":p.home[0]==="country"?"Which country":p.label}</div><div class="chips">${opts(p).map(o=>`<button class="chip ${chipOn(p,o)?"on":""}" data-o="${esc(o)}" data-pp="${p.id}">${esc(o)}</button>`).join("")}</div></div>`).join("");return`<h3 style="margin-top:18px;font-size:19px">${sec.title}</h3><div class="mut">${sec.note}</div>`+op+`<div class="tiles">${sec.picks.map(p=>`<button class="tile ${isOn(p)?"on":""}" data-p="${p.id}">${csi(p.icon,30)}<span>${p.label}</span>${isOn(p)?'<em>&#10003;</em>':""}</button>`).join("")}</div>`}).join("")}
   else{const sec=ss[n-3];title=sec.title;sub=sec.note;const op=sec.picks.filter(p=>A.open===p.id).map(p=>`<div class="opts"><div class="mut">${p.home[0]==="langs"?"Which languages":p.home[0]==="country"?"Which country":p.label}</div><div class="chips">${opts(p).map(o=>`<button class="chip ${chipOn(p,o)?"on":""}" data-o="${esc(o)}" data-pp="${p.id}">${esc(o)}</button>`).join("")}</div></div>`).join("");
    body=op+`<div class="tiles">${sec.picks.map(p=>`<button class="tile ${isOn(p)?"on":""}" data-p="${p.id}">${csi(p.icon,30)}<span>${p.label}</span>${isOn(p)?'<em>&#10003;</em>':""}</button>`).join("")}</div>`}
-  R.innerHTML=`<div class="authwrap"><div class="card wiz"><div class="bar">${Array.from({length:total()},(_,i)=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><div class="wh">${bun()}<a href="#" id="sk">Skip for now</a></div><h2>${title}</h2><div class="mut">${sub}</div>${body}<div class="err" id="er">${esc(S.err)}</div><div class="row" style="margin-top:14px">${n>0?'<button class="btn ghost" id="bk">Back</button>':""}<button class="btn" id="go" style="flex:1">${last?"Finish":"Next"}</button></div></div></div>`;
-  $("#sk").onclick=e=>{e.preventDefault();save(true)};
+  R.innerHTML=`<div class="authwrap"><div class="card wiz"><div class="bar">${Array.from({length:total()},(_,i)=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><div class="wh">${bun()}<a href="#" id="sk">${S.edit?"Close":"Skip for now"}</a></div><h2>${title}</h2><div class="mut">${sub}</div>${body}<div class="err" id="er">${esc(S.err)}</div><div class="row" style="margin-top:14px">${n>0&&!S.edit?'<button class="btn ghost" id="bk">Back</button>':""}<button class="btn" id="go" style="flex:1">${S.edit?"Save":last?"Finish":"Next"}</button></div></div></div>`;
+  $("#sk").onclick=e=>{e.preventDefault();if(S.edit)return shell();save(true)};
   if($("#bk"))$("#bk").onclick=()=>{S.err="";grab();S.step--;draw()};
-  $("#go").onclick=()=>{S.err="";grab();if(n===0&&!S.side)return fail("Pick one to go on");if(n===1&&!S.types.length)return fail("Pick at least one");if(n===2){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode")}if(last)return save(false);S.step++;draw()};
+  $("#go").onclick=()=>{S.err="";grab();if(n===0&&!S.side)return fail("Pick one to go on");if(n===1&&!S.types.length)return fail("Pick at least one");if(n===2&&!S.edit){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode")}if(last)return save(S.edit?"edit":false);S.step++;draw()};
   R.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{S.side=b.dataset.side;S.types=[];draw()});
   R.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{const k=b.dataset.ty,i=S.types.indexOf(k);i<0?S.types.push(k):S.types.splice(i,1);draw()});
   R.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{grab();if(S.ages.length<8){S.ages.push(+b.dataset.a);draw()}});
   if($("#cl"))$("#cl").onclick=e=>{e.preventDefault();grab();S.ages=[];draw()};
-  R.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{tap(ss[n-3].picks.find(p=>p.id===b.dataset.p));draw()});
-  R.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{chip(ss[n-3].picks.find(p=>p.id===b.dataset.pp),b.dataset.o);draw()});
+  R.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{tap(ss.flatMap(x=>x.picks).find(p=>p.id===b.dataset.p));draw()});
+  R.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{chip(ss.flatMap(x=>x.picks).find(p=>p.id===b.dataset.pp),b.dataset.o);draw()});
   function grab(){if($("#nm"))S.name=$("#nm").value;if($("#pc"))S.pc=$("#pc").value;if($("#co"))S.co=$("#co").value;if($("#rt"))S.rate=+$("#rt").value||30}};
  draw();
 }
@@ -319,6 +320,12 @@ async function bookings(el){
 }
 
 /* ---------- me ---------- */
+const FONTS={atkinson:["Atkinson Hyperlegible","Atkinson,system-ui,sans-serif",null],inter:["Inter","Inter,system-ui,sans-serif","Inter:wght@400;700"],lexend:["Lexend","Lexend,system-ui,sans-serif","Lexend:wght@400;700"],opensans:["Open Sans","'Open Sans',system-ui,sans-serif","Open+Sans:wght@400;700"],nunito:["Nunito Sans","'Nunito Sans',system-ui,sans-serif","Nunito+Sans:wght@400;700"],verdana:["Verdana","Verdana,Geneva,sans-serif",null],arial:["Arial","Arial,Helvetica,sans-serif",null],system:["Phone default","system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",null]};
+function applyFont(k){const f=FONTS[k]||FONTS.atkinson;if(f[2]&&!document.getElementById("gf-"+k)){const l=document.createElement("link");l.id="gf-"+k;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+f[2]+"&display=swap";document.head.appendChild(l)}
+ let st=document.getElementById("fontov");if(!st){st=document.createElement("style");st.id="fontov";document.head.appendChild(st)}
+ st.textContent=k==="atkinson"&&!localStorage.getItem("csfont")?"":`body,button,input,select,textarea{font-family:${f[1]} !important}h1,h2,h3,h4,.brand,.tinitial,.ph{font-family:${f[1]} !important;font-weight:700 !important;letter-spacing:0 !important}`}
+applyFont(localStorage.getItem("csfont")||"atkinson");
+function fontPanel(){const b=$("#fz");if(!b)return;const cur=localStorage.getItem("csfont")||"atkinson";b.innerHTML=Object.entries(FONTS).map(([k,f])=>`<button class="chip ${k===cur?"on":""}" data-fk="${k}" style="font-family:${f[1]}">${f[0]}</button>`).join("");b.querySelectorAll("[data-fk]").forEach(x=>x.onclick=()=>{localStorage.setItem("csfont",x.dataset.fk);applyFont(x.dataset.fk);fontPanel()})}
 const COUNTRIES=["Australia","New Zealand","United Kingdom","Ireland","Canada","United States","Germany","Netherlands","France","Italy","Spain"];
 const VISAS=["Visa approved","I live there already","Need to check"];
 function visaPanel(){const box=$("#vz");if(!box)return;const au=prof.types.includes("au_pair");if(!au)return;
@@ -338,10 +345,14 @@ function meView(el){
  <div class="panel"><label class="fld">First name</label><input id="nm" value="${esc(prof.name)}" maxlength="30"><label class="fld">Postcode</label><input id="pc" value="${esc(prof.pc)}" maxlength="10">${fam?`<label class="fld">Kids ages, separated by commas. No names.</label><input id="ak" value="${esc(prof.kids.join(", "))}">`:`<label class="fld">Rate per hour</label><input id="rt" type="number" value="${prof.rate||""}"><label class="fld">Years with children</label><input id="yr" type="number" value="${prof.years||0}">`}<label class="fld">About you</label><textarea id="ab" rows="3" maxlength="300">${esc(prof.about)}</textarea><div class="err" id="er"></div><button class="btn" id="sv" style="width:100%">Save</button></div>
  ${fam?"":`<div class="panel"><b>Get paid</b><p class="mut">Set up payouts with Stripe. You keep 100 percent of your rate. Note: your first payout can take longer while Stripe checks your account.</p><button class="btn sm" id="po">Set up payouts</button></div>`}
  <div id="vz"></div>
+ <div class="panel"><b>Text style</b><p class="mut">Pick the one that is easiest to read.</p><div class="chips" id="fz"></div></div>
+ <button class="btn ghost" id="tr" style="width:100%;margin-bottom:10px">Take the tour</button>
  <button class="btn ghost" id="pk" style="width:100%;margin-bottom:10px">What matters to me (change my picks)</button>
  <button class="btn ghost" id="lo" style="width:100%">Log out</button>`;
  if($("#pk"))$("#pk").onclick=()=>setupView(true);
  visaPanel();
+ if($("#tr"))$("#tr").onclick=()=>tour(0);
+ fontPanel();
  fetch(API+"/stats?uid="+me.uid).then(r=>r.json()).then(s=>{$("#st").innerHTML=`<span class="pill sun">${s.done} jobs done</span><span class="pill sky">${s.done+s.cancelled?Math.round(s.done/(s.done+s.cancelled)*100)+"% completed":"New here"}</span>${s.strikes?`<span class="pill">${s.strikes} strike${s.strikes>1?"s":""}${s.status==="paused"?" (paused)":s.status==="closed"?" (closed)":""}</span>`:""}`}).catch(()=>{});
  $("#sv").onclick=async()=>{const nm=$("#nm").value.trim(),ab=$("#ab").value.trim();if(bad(nm+" "+ab))return $("#er").textContent="No emails or phone numbers";const card={};if(fam){card.kids=($("#ak").value.match(/\d+/g)||[]).slice(0,8).map(a=>({ageYears:+a}))}else{if(+$("#rt").value>0)card.rate=+$("#rt").value;card.experienceYears=Math.max(0,Math.min(60,+$("#yr").value||0))}
   try{await saveProfile({name:nm,postcode:$("#pc").value.trim(),about:ab,card});await loadProf();toast("Saved");shell()}catch(e){$("#er").textContent="Could not save: "+e.code}};
@@ -351,7 +362,12 @@ function meView(el){
 }
 
 let rawProf=null;async function loadProf(){const s=await getDoc(doc(db,"profiles",me.uid));rawProf=s.exists()?s.data():null;prof=s.exists()?person(me.uid,s.data()):null;return prof}
-async function boot(){await loadProf();if(!prof||!prof.side)return setupView();await loadHearts();shell()}
+const TOUR=[["Hi, I am Bun","I will show you around. It takes one minute. You can skip any time.","discover"],["Find your match","Swipe the card right to heart, left to pass. Tap the sides of the photo for more photos. Scroll down for why you match.","discover"],["Map and list","Use Deck, Map and List at the top to see people near you your way.","discover"],["Urgent jobs","Families post urgent jobs here. Carers near them can say yes fast.","urgent"],["Messages","Say hi here. Phone numbers and emails are blocked, so everyone stays safe.","messages"],["Bookings","Your jobs and calendar live here. Accept, cancel, pay and review.","bookings"],["Me","Change your picks, set up payouts and choose an easier font here. Tap Take the tour to see this again.","me"]];
+function tour(i=0){const t=TOUR[i];document.getElementById("tour")?.remove();if(!t){localStorage.setItem("cstour_"+me.uid,"1");return}
+ if(tab!==t[2]){tab=t[2];shell()}
+ document.body.insertAdjacentHTML("beforeend",`<div id="tour" style="position:fixed;left:0;right:0;bottom:0;z-index:80;padding:14px"><div class="card" style="max-width:520px;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div class="row" style="margin:0;align-items:center;gap:12px">${bun()}<div><b style="font-size:19px">${t[0]}</b><div class="mut">${t[1]}</div></div></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="tk">Skip tour</button><button class="btn" id="tn" style="flex:1">${i===TOUR.length-1?"Done":"Next"} (${i+1}/${TOUR.length})</button></div></div></div>`);
+ $("#tk").onclick=()=>{document.getElementById("tour").remove();localStorage.setItem("cstour_"+me.uid,"1")};$("#tn").onclick=()=>tour(i+1)}
+async function boot(){await loadProf();if(!prof||!prof.side)return setupView();await loadHearts();shell();if(!localStorage.getItem("cstour_"+me.uid))setTimeout(()=>tour(0),600)}
 {const q=new URLSearchParams(location.search).get("pay");if(q){history.replaceState(null,"",location.pathname);setTimeout(()=>toast(q==="done"?"Done. Thank you.":q==="cancel"?"Payment cancelled. No charge.":"Please finish setup"),1500)}}
 onAuthStateChanged(auth,async u=>{me=u;if(!u){if(unsub){unsub();unsub=null}return authView(location.hash==="#signup"?"signup":"login")}try{await boot()}catch(e){R.innerHTML=`<div class="empty">${bun()}<h3>Something went wrong</h3><p>${esc(e.code||e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`}});
 addEventListener("hashchange",()=>{if(!auth.currentUser)authView(location.hash==="#signup"?"signup":"login")});

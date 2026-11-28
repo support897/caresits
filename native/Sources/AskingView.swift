@@ -116,6 +116,7 @@ struct AskingView: View {
     var sideOverride: String? = nil
     var auPairOverride: Bool? = nil
     var auOnly: Bool = false
+    var showAll: Bool = false
     var onFinish: (() -> Void)? = nil
     var side: String { sideOverride ?? s.me?.side ?? "family" }
 
@@ -136,23 +137,25 @@ struct AskingView: View {
         return ScrollView { VStack(alignment: .leading, spacing: 18) {
             Text("Tick what you are asking for.").font(Brand.title(28)).foregroundStyle(Brand.titleColor).frame(maxWidth: .infinity, alignment: .center).padding(.horizontal, 56).accessibilityIdentifier("askingTitle")
             Text("One tap ticks a pick. No typing.").font(.custom("Atkinson Hyperlegible", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center)
-            Text("Step \(min(step, secs.count - 1) + 1) of \(secs.count)").font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center).accessibilityIdentifier("askingStep")
+            Text(showAll ? "Everything in one place" : "Step \(min(step, secs.count - 1) + 1) of \(secs.count)").font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center).accessibilityIdentifier("askingStep")
             if !saveErr.isEmpty { Text(saveErr).font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.ink).padding(.horizontal, 20) }
+            ForEach(showAll ? secs : [cur]) { sec in
             VStack(alignment: .leading, spacing: 10) {
-                Text(cur.title).font(Brand.title(20)).foregroundStyle(Brand.titleColor).padding(.horizontal, 20)
-                Text(cur.note).font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).padding(.horizontal, 20)
+                Text(sec.title).font(Brand.title(20)).foregroundStyle(Brand.titleColor).padding(.horizontal, 20)
+                Text(sec.note).font(.custom("Atkinson Hyperlegible", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).padding(.horizontal, 20)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(cur.picks) { p in TickCard(label: p.label, icon: p.icon, on: isOn(p)) { tap(p) } }
+                    ForEach(sec.picks) { p in TickCard(label: p.label, icon: p.icon, on: isOn(p)) { tap(p) } }
                 }.padding(.horizontal, 20)
-                ForEach(cur.picks.filter { open.contains($0.id) }) { p in chipRow(p).padding(.horizontal, 20) }
-            }.accessibilityIdentifier("sec-\(cur.id)")
+                ForEach(sec.picks.filter { open.contains($0.id) }) { p in chipRow(p).padding(.horizontal, 20) }
+            }.accessibilityIdentifier("sec-\(sec.id)")
+            }
             HStack(spacing: 12) {
-                if step > 0 { Button("Back") { withAnimation { step -= 1 } }.font(.custom("Atkinson Hyperlegible", size: 16).weight(.semibold)).foregroundStyle(Brand.strongPink).accessibilityIdentifier("asking-back") }
+                if step > 0 && !showAll { Button("Back") { withAnimation { step -= 1 } }.font(.custom("Atkinson Hyperlegible", size: 16).weight(.semibold)).foregroundStyle(Brand.strongPink).accessibilityIdentifier("asking-back") }
                 Spacer()
-                if min(step, secs.count - 1) < secs.count - 1 {
+                if !showAll && min(step, secs.count - 1) < secs.count - 1 {
                     BigButton(title: "Next") { withAnimation { step += 1 } }.frame(maxWidth: 200).accessibilityIdentifier("asking-next")
                 } else {
-                    BigButton(title: "Finish") { if let f = onFinish { f() } else { dismiss() } }.frame(maxWidth: 200).accessibilityIdentifier("asking-finish")
+                    BigButton(title: showAll ? "Save" : "Finish") { if let f = onFinish { f() } else { dismiss() } }.frame(maxWidth: 200).accessibilityIdentifier("asking-finish")
                 }
             }.padding(.horizontal, 20)
         }.padding(.vertical, 16).padding(.bottom, 100) }

@@ -41,35 +41,33 @@ enum RdCall {
 /// Day chips and time chips instead of the stock pickers.
 struct RdDayTime: View {
     @Binding var date: Date
-    @State private var dayI = 0
-    @State private var timeI = 20
+    @State private var dayI = 1
+    @State private var timeI = 40   // 15 minute steps, 40 = 10:00am
     var body: some View {
         let cal = Calendar.current
-        let days: [Date] = (0..<8).map { cal.date(byAdding: .day, value: $0, to: cal.startOfDay(for: Date())) ?? Date() }
-        let f = DateFormatter()
-        VStack(alignment: .leading, spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(0..<days.count, id: \.self) { i in
-                        Button { dayI = i; apply(days) } label: { RdChip(text: i == 0 ? "Today" : (i == 1 ? "Tomorrow" : { f.dateFormat = "EEE d"; return f.string(from: days[i]) }()), on: dayI == i) }.buttonStyle(.plain)
-                    }
-                }.padding(.horizontal, 20)
-            }
-            RdFlow(spacing: 8) {
-                ForEach(14..<44, id: \.self) { i in
-                    if i % 2 == 0 || i >= 36 || i <= 22 {
-                        Button { timeI = i; apply(days) } label: { RdChip(text: label(i), on: timeI == i) }.buttonStyle(.plain)
-                    }
-                }
-            }.padding(.horizontal, 20)
-        }.onAppear { sync(days) }
+        let days: [Date] = (0..<60).map { cal.date(byAdding: .day, value: $0, to: cal.startOfDay(for: Date())) ?? Date() }
+        VStack(spacing: 4) {
+            HStack(spacing: 0) {
+                Picker("Day", selection: $dayI) {
+                    ForEach(0..<days.count, id: \.self) { i in Text(dayText(i, days[i])).font(RdF.bold(20)).tag(i) }
+                }.pickerStyle(.wheel).frame(maxWidth: .infinity).clipped()
+                Picker("Time", selection: $timeI) {
+                    ForEach(0..<96, id: \.self) { i in Text(label(i)).font(RdF.bold(20)).tag(i) }
+                }.pickerStyle(.wheel).frame(maxWidth: .infinity).clipped()
+            }.frame(height: 170).background(RdC.field).clipShape(RoundedRectangle(cornerRadius: 22)).padding(.horizontal, 20)
+            Text("Scroll the day, then the time. You can change it any time.").font(RdF.body(13)).foregroundColor(RdC.mut)
+        }
+        .onAppear { sync(days) }
+        .onChange(of: dayI) { _, _ in apply(days) }
+        .onChange(of: timeI) { _, _ in apply(days) }
     }
-    func label(_ i: Int) -> String { let h = i / 2, m = (i % 2) * 30; let hh = h % 12 == 0 ? 12 : h % 12; return String(hh) + ":" + (m == 0 ? "00" : "30") + (h < 12 ? "am" : "pm") }
-    func apply(_ days: [Date]) { date = Calendar.current.date(bySettingHour: timeI / 2, minute: (timeI % 2) * 30, second: 0, of: days[dayI]) ?? date }
+    func dayText(_ i: Int, _ d: Date) -> String { if i == 0 { return "Today" }; if i == 1 { return "Tomorrow" }; let f = DateFormatter(); f.dateFormat = "EEE d MMM"; return f.string(from: d) }
+    func label(_ i: Int) -> String { let h = i / 4, m = (i % 4) * 15; let hh = h % 12 == 0 ? 12 : h % 12; return String(hh) + ":" + (m == 0 ? "00" : String(m)) + (h < 12 ? "am" : "pm") }
+    func apply(_ days: [Date]) { date = Calendar.current.date(bySettingHour: timeI / 4, minute: (timeI % 4) * 15, second: 0, of: days[dayI]) ?? date }
     func sync(_ days: [Date]) {
         let c = Calendar.current
-        if let i = days.firstIndex(where: { c.isDate($0, inSameDayAndTimeAs: date) || c.isDate($0, inSameDayAs: date) }) { dayI = i }
-        timeI = min(43, max(14, c.component(.hour, from: date) * 2 + (c.component(.minute, from: date) >= 30 ? 1 : 0)))
+        if let i = days.firstIndex(where: { c.isDate($0, inSameDayAs: date) }) { dayI = i }
+        timeI = min(95, max(0, c.component(.hour, from: date) * 4 + c.component(.minute, from: date) / 15))
         apply(days)
     }
 }
@@ -364,9 +362,10 @@ final class RdGuide: ObservableObject {
     @Published var tip = 0
     @Published var hint = ""
     var active: Bool { return step >= 0 }
-    static var done: Bool { return UserDefaults.standard.bool(forKey: "rdTourDone") }
+    static var key: String { "rdTourDone_" + (RdLive.uid ?? "x") }
+    static var done: Bool { return UserDefaults.standard.bool(forKey: key) }
     func start() { step = 0; hint = "" }
-    func finish() { step = -1; UserDefaults.standard.set(true, forKey: "rdTourDone") }
+    func finish() { step = -1; UserDefaults.standard.set(true, forKey: RdGuide.key) }
 }
 
 struct RdGuideView: View {
