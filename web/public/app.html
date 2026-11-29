@@ -299,9 +299,9 @@ async function discover(el){
  $("#sg").onclick=e=>{const v=e.target.dataset.v;if(v&&v!==dmode){dmode=v;$("#sg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));ix=0;draw()}};
  draw();
 }
-async function toggleHeart(other){const ref=doc(db,"profiles",other,"hearts",me.uid);if(hearts.mine.has(other)){hearts.mine.delete(other);await deleteDoc(ref).catch(()=>{})}else{hearts.mine.add(other);await setDoc(ref,{at:serverTimestamp()}).catch(()=>toast("Could not heart"));notify(other,"heart","Open Messages to say hi.")}}
+async function toggleHeart(other){const ref=doc(db,"profiles",other,"hearts",me.uid),sv=doc(db,"users",me.uid,"saved",other);if(hearts.mine.has(other)){hearts.mine.delete(other);await deleteDoc(ref).catch(()=>{});await deleteDoc(sv).catch(()=>{})}else{hearts.mine.add(other);await setDoc(sv,{at:serverTimestamp()}).catch(()=>{});await setDoc(ref,{at:serverTimestamp()}).catch(()=>toast("Could not heart"));notify(other,"heart","Open Messages to say hi.")}}
 async function loadHearts(){try{const s=await getDocs(collection(db,"profiles",me.uid,"hearts"));hearts.onMe=s.docs.map(d=>d.id)}catch{}
- try{const s=await getDocs(collection(db,"profiles",me.uid,"saved"));s.forEach(d=>hearts.mine.add(d.id))}catch{}}
+ try{const s=await getDocs(collection(db,"users",me.uid,"saved"));s.forEach(d=>hearts.mine.add(d.id))}catch{}}
 
 /* ---------- chat ---------- */
 async function openChat(other){
@@ -324,7 +324,17 @@ async function messages(el){
  loading(el);const q1=await getDocs(query(collection(db,"relationships"),where(prof.side==="family"?"familyUid":"carerUid","==",me.uid)));
  const rels=q1.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.state==="contact"||r.state==="hired");
  const ids=rels.map(r=>prof.side==="family"?r.carerUid:r.familyUid);const ppl={};await Promise.all([...new Set([...ids,...hearts.onMe])].map(async i=>{const s=await getDoc(doc(db,"profiles",i)).catch(()=>null);if(s&&s.exists())ppl[i]=person(i,s.data())}));
- el.innerHTML=`<h1>Messages</h1>${hearts.onMe.length?`<div class="panel"><b>Hearted you</b><div class="row" style="margin-top:8px">${hearts.onMe.filter(i=>ppl[i]).map(i=>`<button class="btn sm pink" data-hi="${i}">${esc(ppl[i].first)}</button>`).join("")}</div></div>`:""}`+(rels.length?rels.map(r=>{const o=ppl[prof.side==="family"?r.carerUid:r.familyUid];return o?`<div class="panel row" style="cursor:pointer" data-r="${r.id}" data-o="${o.id}"><div class="ph" style="width:52px;aspect-ratio:1;border-radius:50%;font-size:26px">${esc(o.first[0])}</div><b>${esc(o.name)}</b></div>`:""}).join(""):`<div class="empty">${bun()}<h3>No chats yet</h3><p>Heart someone on Discover.</p></div>`);
+ const mineIds=[...hearts.mine];await Promise.all(mineIds.filter(i=>!ppl[i]).map(async i=>{const s=await getDoc(doc(db,"profiles",i)).catch(()=>null);if(s&&s.exists())ppl[i]=person(i,s.data())}));
+ const mt=window.__mt||"chats",both=i=>hearts.mine.has(i)&&hearts.onMe.includes(i);
+ const av=o=>`<div class="ph" data-av="${esc(o.photo)}" style="width:52px;aspect-ratio:1;border-radius:50%;font-size:26px;background-size:cover;background-position:center">${esc(o.first[0])}</div>`;
+ const prow=(i,lbl)=>{const o=ppl[i];return o?`<div class="panel row" data-v="${o.id}">${av(o)}<div style="flex:1"><b>${esc(o.name)}</b><div class="mut">${o.side==="carer"?"Carer":"Family"}${o.pc?" &middot; "+esc(o.pc):""}${both(i)?' &middot; <b style="color:var(--ras)">You both hearted</b>':""}</div></div><button class="btn sm pink" data-hi="${i}">Message</button></div>`:""};
+ const chats=rels.length?rels.map(r=>{const o=ppl[prof.side==="family"?r.carerUid:r.familyUid];return o?`<div class="panel row" style="cursor:pointer" data-r="${r.id}" data-o="${o.id}">${av(o)}<b>${esc(o.name)}</b></div>`:""}).join(""):`<div class="empty">${bun()}<h3>No chats yet</h3><p>Heart someone on Discover, then message them here.</p></div>`;
+ const hy=hearts.onMe.filter(i=>ppl[i]).map(i=>prow(i)).join("")||'<div class="empty"><h3>No hearts yet</h3><p>A full profile with photos gets more hearts.</p></div>';
+ const sv=mineIds.filter(i=>ppl[i]).map(i=>prow(i)).join("")||'<div class="empty"><h3>Nobody saved yet</h3><p>Tap the heart on Discover to save someone for later.</p></div>';
+ el.innerHTML=`<h1>Messages</h1><div class="seg" id="mt" style="margin-bottom:12px"><button data-m="chats" class="${mt==="chats"?"on":""}">Chats</button><button data-m="hy" class="${mt==="hy"?"on":""}">Hearted you${hearts.onMe.length?" ("+hearts.onMe.length+")":""}</button><button data-m="sv" class="${mt==="sv"?"on":""}">Saved${mineIds.length?" ("+mineIds.length+")":""}</button></div>`+(mt==="hy"?hy:mt==="sv"?sv:chats);
+ el.querySelectorAll("#mt [data-m]").forEach(b=>b.onclick=()=>{window.__mt=b.dataset.m;messages(el)});
+ el.querySelectorAll("[data-av]").forEach(async d=>{if(d.dataset.av){const u=await photoUrl(d.dataset.av);if(u){d.style.backgroundImage=`url("${u}")`;d.textContent=""}}});
+ el.querySelectorAll("[data-v]").forEach(d=>d.onclick=e=>{if(e.target.closest("button"))return;const o=ppl[d.dataset.v];if(o)openChat(o)});
  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>chatView(b.dataset.r,ppl[b.dataset.o]));
  el.querySelectorAll("[data-hi]").forEach(b=>b.onclick=()=>openChat(ppl[b.dataset.hi]));
 }
@@ -405,8 +415,14 @@ function visaPanel(){const box=$("#vz");if(!box)return;const au=prof.types.inclu
  draw()}
 const NAT_C=()=>["Australia","Germany","France","United Kingdom","Ireland","New Zealand","Canada","United States","Brazil","Colombia","Philippines","Italy","Spain","Netherlands","Japan","Korea","China","India","Thailand","Vietnam","South Africa","Other"];
 function meView(el){
+ if((window.__me||"menu")==="menu"){const fam=prof.side==="family";
+  const rows=[["profile","My profile","i-me"],["photos","My photos","i-home"],["saved","Hearted you and saved"+(hearts.onMe.length?" ("+hearts.onMe.length+")":""),"i-heart"],["matters","What matters to me","i-bolt"],["tour","Take the tour","i-chat"],["out","Log out","i-cal"]];
+  el.innerHTML=`<h1>Me</h1><div style="text-align:center;margin:8px 0 18px"><div class="ph" id="mav" style="width:110px;aspect-ratio:1;border-radius:50%;font-size:48px;margin:0 auto;background-size:cover;background-position:center">${esc(prof.first[0])}</div><h2 style="margin:10px 0 0">${esc(prof.name)}</h2><div class="mut">${fam?"Family":(prof.types[0]||"Carer").replace("_"," ")}</div></div>`+rows.map(r=>`<button class="mrow" data-x="${r[0]}"><span>${r[1]}</span><b>&#8250;</b></button>`).join("");
+  if(prof.photo)photoUrl(prof.photo).then(u=>{if(u){$("#mav").style.backgroundImage=`url("${u}")`;$("#mav").textContent=""}});
+  el.querySelectorAll(".mrow").forEach(b=>b.onclick=()=>{const x=b.dataset.x;if(x==="profile"||x==="photos"){window.__me="form";meView(el);if(x==="photos")setTimeout(()=>{const t=$("#mpm");if(t)t.scrollIntoView()},50)}else if(x==="saved"){window.__mt="hy";tab="messages";shell()}else if(x==="matters")setupView(true);else if(x==="tour")tour(0);else signOut(auth)});
+  return}
  const fam=prof.side==="family";
- el.innerHTML=`<h1>Me</h1><div class="panel"><div class="row" style="margin:0"><div class="ph" style="width:72px;aspect-ratio:1;border-radius:50%;font-size:34px">${esc(prof.first[0])}</div><div><h3>${esc(prof.name)}</h3><div class="mut">${esc(me.email||"")}</div></div></div><div id="st" style="margin-top:8px"></div></div>
+ el.innerHTML=`<button class="btn ghost sm" id="mbk" style="margin-bottom:8px">&#8592; Back</button><h1>My profile</h1><div class="panel"><div class="row" style="margin:0"><div class="ph" style="width:72px;aspect-ratio:1;border-radius:50%;font-size:34px">${esc(prof.first[0])}</div><div><h3>${esc(prof.name)}</h3><div class="mut">${esc(me.email||"")}</div></div></div><div id="st" style="margin-top:8px"></div></div>
  <div class="panel"><label class="fld">First name</label><input id="nm" value="${esc(prof.name)}" maxlength="30"><label class="fld">Postcode or suburb (type to search)</label><input id="pc" autocomplete="off" value="${esc(prof.pc)}" maxlength="40">${fam?`<label class="fld">Kids ages, separated by commas. No names.</label><input id="ak" value="${esc(prof.kids.join(", "))}">`:`<label class="fld">Rate per hour</label><input id="rt" type="number" value="${prof.rate||""}"><label class="fld">Years with children</label><input id="yr" type="number" value="${prof.years||0}">`}<label class="fld">About you</label><textarea id="ab" rows="3" maxlength="300">${esc(prof.about)}</textarea><div class="err" id="er"></div><button class="btn" id="sv" style="width:100%">Save</button></div>
  ${fam?"":`<div class="panel"><b>Get paid</b><p class="mut">Set up payouts with Stripe. You keep 100 percent of your rate. Note: your first payout can take longer while Stripe checks your account.</p><button class="btn sm" id="po">Set up payouts</button></div>`}
  <div class="panel"><b>${fam?"When do you need help?":"When are you free?"}</b><p class="mut">Tap the days, then set the hours.</p><div id="mdv"></div><label class="chk"><input type="checkbox" id="mfx" ${prof.card.flexibleTimes?"checked":""}> I am flexible with days and times</label><label class="fld">Hours per week ${fam?"you need":"you want"} (optional)</label><input id="mhw" type="number" min="1" max="80" value="${prof.card.hoursPerWeek||""}"><label class="fld">${fam?"Budget per hour (most you can pay)":"Rate per hour"}</label><input id="mmy" type="number" min="15" max="150" value="${fam?(prof.card.budgetMax||45):(prof.rate||40)}"><button class="btn sm" id="dsv" style="margin-top:10px">Save days and times</button></div>
@@ -415,6 +431,7 @@ function meView(el){
  <button class="btn ghost" id="tr" style="width:100%;margin-bottom:10px">Take the tour</button>
  <button class="btn ghost" id="pk" style="width:100%;margin-bottom:10px">What matters to me (change my picks)</button>
  <button class="btn ghost" id="lo" style="width:100%">Log out</button>`;
+ $("#mbk").onclick=()=>{window.__me="menu";meView(el)};
  if($("#pk"))$("#pk").onclick=()=>setupView(true);
  visaPanel();
  loadData().then(()=>{if($("#pc"))suggest($("#pc"),pcSrc,x=>{$("#pc").value=x.pc+" "+x.loc})});
