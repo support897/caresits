@@ -244,22 +244,26 @@ struct RdHearts: View {
     @EnvironmentObject var st: RdStore
     @ObservedObject var hs = RdHeartStore.shared
     @State private var rows: [Person] = []
+    @State private var savedRows: [Person] = []
+    @State private var tab = 0
     var body: some View {
+        let list = tab == 0 ? rows : savedRows
         VStack(spacing: 0) {
-            RdHeader(title: "Hearted you")
+            RdHeader(title: "Hearts")
+            RdPick(items: ["Hearted you (" + String(rows.count) + ")", "Saved (" + String(savedRows.count) + ")"], sel: tab, onPick: { tab = $0 }).padding(.horizontal, 20).padding(.bottom, 8)
             RdScroll {
-                if rows.isEmpty { RdCard { RdMuted(text: "No hearts yet. A complete profile gets more.") } }
-                ForEach(rows) { p in
+                if list.isEmpty { RdCard { RdMuted(text: tab == 0 ? "No hearts yet. A complete profile with photos gets more." : "Nobody saved yet. Tap the heart on someone to save them for later.") } }
+                ForEach(list) { p in
                     HStack(spacing: 12) {
                         RdRemotePhoto(key: p.photoKey).frame(width: 56, height: 56).clipShape(Circle())
-                        VStack(alignment: .leading, spacing: 2) { Text(p.name).font(RdF.bold(16)).foregroundColor(RdC.ink); RdMuted(text: p.postcode.isEmpty ? "" : "Postcode " + p.postcode) }
+                        VStack(alignment: .leading, spacing: 2) { Text(p.name).font(RdF.bold(16)).foregroundColor(RdC.ink); RdMuted(text: (p.side == "carer" ? "Carer" : "Family") + (p.postcode.isEmpty ? "" : " . " + p.postcode) + ((hs.mine.contains(p.id) && hs.onMe.contains(p.id)) ? " . You both hearted" : "")) }
                         Spacer()
                         RdMsgButton { Task { if await RdLive.openChat(st, otherUid: p.id) { st.go("chat") } } }
                         RdHeartButton(uid: p.id)
                     }.padding(14).overlay(RoundedRectangle(cornerRadius: 26).stroke(RdC.line, lineWidth: 1)).padding(.horizontal, 14).padding(.bottom, 8)
                 }
             }
-        }.task { await hs.refresh(); let ps = await Backend.loadProfiles(hs.onMe); rows = hs.onMe.compactMap { ps[$0] } }
+        }.task { await hs.refresh(); let ids = Array(Set(hs.onMe).union(hs.mine)); let ps = await Backend.loadProfiles(ids); rows = hs.onMe.compactMap { ps[$0] }; savedRows = Array(hs.mine).sorted().compactMap { ps[$0] } }
     }
 }
 
