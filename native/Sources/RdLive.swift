@@ -130,7 +130,7 @@ enum RdLive {
             st.kidsAges = p.kids.map { $0.age }
             st.photoKey = p.photoKey; st.about = p.about; st.rate = Int(p.rate)
             st.viewKey = st.defaultViewKey()
-            st.root(st.isFamily ? "famhome" : "carhome")
+            st.root("deck")
         }
     }
 

@@ -22,7 +22,7 @@ struct RdRoot: View {
         })
         .onAppear { launchArgs(); RdLive.restore(st) }
         .onChange(of: st.current) { _, v in
-            if (v == "famhome" || v == "carhome") && !RdGuide.done && !RdGuide.shared.active && RdLive.signedIn { RdGuide.shared.start() }
+            if (v == "famhome" || v == "carhome" || v == "deck") && !RdGuide.done && !RdGuide.shared.active && RdLive.signedIn { RdGuide.shared.start() }
         }
     }
 
@@ -36,7 +36,7 @@ struct RdRoot: View {
         st.setupRole = st.isFamily ? "family" : st.pickedCare
         if let j = a.firstIndex(of: "-rdscreen"), j + 1 < a.count {
             let s = a[j + 1]
-            st.stack = [st.isFamily ? "famhome" : "carhome"]
+            st.stack = ["deck"]
             if s != "home" { st.stack = [s] }
         }
     }

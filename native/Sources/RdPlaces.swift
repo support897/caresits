@@ -122,14 +122,19 @@ struct RdDaysEditor: View {
                 Button { avail = [:] } label: { RdChip(text: "Clear", on: false) }.buttonStyle(.plain)
             }
             ForEach(allDays, id: \.self) { d in
-                HStack(spacing: 8) {
-                    Button { if avail[d] == nil { avail[d] = ["08:00", "17:00"] } else { avail.removeValue(forKey: d) } } label: { RdChip(text: d, on: avail[d] != nil) }.buttonStyle(.plain).frame(width: 78, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { if avail[d] == nil { avail[d] = ["08:00", "17:00"] } else { avail.removeValue(forKey: d) } } label: {
+                        HStack { Text(d).font(RdF.bold(16)).foregroundColor(avail[d] != nil ? .white : RdC.ink); Spacer()
+                            if let v = avail[d] { Text(RdDaysEditor.nice(v[0]) + " to " + RdDaysEditor.nice(v[1])).font(RdF.body(14)).foregroundColor(.white) } else { Text("Off").font(RdF.body(14)).foregroundColor(RdC.mut) } }
+                            .padding(.horizontal, 14).frame(height: 44).background(avail[d] != nil ? RdC.ras : RdC.field).clipShape(RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.plain)
                     if let v = avail[d] {
-                        Picker("From", selection: Binding(get: { v[0] }, set: { avail[d] = [$0, v[1]] })) { ForEach(RdDaysEditor.times, id: \.self) { Text(RdDaysEditor.nice($0)).tag($0) } }.pickerStyle(.menu).tint(RdC.ink)
-                        Text("to").font(RdF.body(14)).foregroundColor(RdC.mut)
-                        Picker("To", selection: Binding(get: { v[1] }, set: { avail[d] = [v[0], $0] })) { ForEach(RdDaysEditor.times, id: \.self) { Text(RdDaysEditor.nice($0)).tag($0) } }.pickerStyle(.menu).tint(RdC.ink)
-                    } else { Text("Not this day").font(RdF.body(14)).foregroundColor(RdC.mut) }
-                    Spacer(minLength: 0)
+                        HStack(spacing: 0) {
+                            Picker("From", selection: Binding(get: { v[0] }, set: { avail[d] = [$0, v[1]] })) { ForEach(RdDaysEditor.times, id: \.self) { Text(RdDaysEditor.nice($0)).tag($0) } }.pickerStyle(.wheel).frame(maxWidth: .infinity).frame(height: 96).clipped()
+                            Text("to").font(RdF.body(14)).foregroundColor(RdC.mut)
+                            Picker("To", selection: Binding(get: { v[1] }, set: { avail[d] = [v[0], $0] })) { ForEach(RdDaysEditor.times, id: \.self) { Text(RdDaysEditor.nice($0)).tag($0) } }.pickerStyle(.wheel).frame(maxWidth: .infinity).frame(height: 96).clipped()
+                        }.background(RdC.blush.opacity(0.5)).clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
                 }
             }
         }.padding(.horizontal, 20)
