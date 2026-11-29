@@ -17,6 +17,7 @@ enum Geo {
     }
     static func coord(postcode: String, country: String = "Australia") async -> CLLocationCoordinate2D? {
         let pc0 = postcode.trimmingCharacters(in: .whitespaces)
+        if country == "Australia", let c = RdPC.coord(pc0) { return c }
         let pc = country == "Australia" ? pc0 : country + "|" + pc0
         guard pc.count >= 4 else { return nil }
         loadCache()

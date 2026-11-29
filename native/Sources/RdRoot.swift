@@ -49,6 +49,8 @@ struct RdRoot: View {
         case "email": RdEmail()
         case "caretype": RdCareType()
         case "ask": RdAsk()
+        case "when": RdWhen()
+        case "photosetup": RdPhotosStep()
         case "sw": RdSetupWho()
         case "sa": RdSetupAbout()
         case "ss": RdSetupStyle()

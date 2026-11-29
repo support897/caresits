@@ -181,7 +181,7 @@ struct RdSetupWho: View {
     }
     var body: some View {
         let r = st.setupRole
-        RdStepFrame(title: "About you", step: 6, next: r == "aupair" ? "visacheck" : "ask", nextLabel: "Next", onNext: { RdLive.saveSetup(st) }, finish: false) {
+        RdStepFrame(title: "About you", step: 6, next: r == "aupair" ? "visacheck" : "when", nextLabel: "Next", onNext: { RdLive.saveSetup(st) }, finish: false) {
             if r == "aupair" {
                 RdLabel(title: "Which country are you from?", sub: "Pick from the list. Families can find you by country.")
                 RdSelChips(items: RdVisaBy.homeList, multi: false, sel: homeBinding)
@@ -193,9 +193,9 @@ struct RdSetupWho: View {
             } else {
                 let fam = r == "family"
                 RdLabel(title: "Which country?")
-                RdSelChips(items: RdVisaBy.destList, multi: false, sel: countryBinding)
+                RdPlaceField(kind: .country, text: $st.country)
                 RdLabel(title: "Your postcode", sub: fam ? "We show you carers inside your distance. Carers see your postcode, not your street." : "Families see your postcode and how far you are. Never your street.")
-                RdInput(label: "Postcode", text: $st.postcode, keyboard: .numbersAndPunctuation)
+                RdPlaceField(kind: .postcode, text: $st.postcode, country: st.country)
                 RdLabel(title: fam ? "How far should carers be?" : "How far can you travel?", sub: "We only show people inside this circle.")
                 RdSelChips(items: ["5 km", "10 km", "15 km", "25 km"], multi: false, sel: radiusBinding)
                 if fam {

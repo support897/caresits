@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import FirebaseAuth
+import FirebaseFirestore
 
 /// Children: how many and how old. Ages only, never names.
 struct RdKidsEditor: View {
@@ -32,6 +33,8 @@ struct RdLiveProfile: View {
     @State private var busy = false
     @State private var msg = ""
     @State private var loaded = false
+    @State private var gallery: [String] = []
+    @State private var avail: [String: [String]] = [:]
     var radiusBinding: Binding<[String]> { Binding(get: { [String(st.radius) + " km"] }, set: { v in st.radius = Int((v.first ?? "15 km").split(separator: " ").first ?? "15") ?? 15 }) }
     var countryBinding: Binding<[String]> { Binding(get: { [st.country] }, set: { st.country = $0.first ?? "Australia" }) }
     var homeBinding: Binding<[String]> { Binding(get: { st.home.isEmpty ? [] : [st.home] }, set: { st.home = $0.first ?? "" }) }
@@ -41,20 +44,15 @@ struct RdLiveProfile: View {
         VStack(spacing: 0) {
             RdHeader(title: "My profile")
             RdScroll {
-                HStack {
-                    PhotosPicker(selection: $picks, maxSelectionCount: 1, matching: .images) {
-                        ZStack { RdRemotePhoto(key: photoKey).frame(width: 96, height: 96).clipShape(Circle()); if photoKey.isEmpty { RdIcon(name: "camera", size: 30) } }
-                    }
-                    Spacer()
-                }.padding(.horizontal, 20).padding(.top, 4)
-                .onChange(of: picks) { _, items in
-                    guard let it = items.first else { return }
-                    Task { if let d = try? await Media.load(it), let k = try? await Media.uploadSafe(d, kind: "avatar") { photoKey = k }; picks = [] }
-                }
+                RdLabel(title: "My photos", sub: "The first one is your main photo. Up to 6.")
+                RdPhotoManager(main: $photoKey, gallery: $gallery, onChange: { savePhotos() })
                 RdInput(label: "Name", text: $name)
-                RdInput(label: "Postcode", text: $st.postcode, keyboard: .numbersAndPunctuation)
                 RdLabel(title: "Country")
-                RdSelChips(items: RdVisaBy.destList, multi: false, sel: countryBinding)
+                RdPlaceField(kind: .country, text: $st.country)
+                RdLabel(title: "Postcode")
+                RdPlaceField(kind: .postcode, text: $st.postcode, country: st.country)
+                RdLabel(title: fam ? "When do you need help?" : "When are you free?", sub: "Tap the days, then set the hours.")
+                RdDaysEditor(avail: $avail)
                 RdLabel(title: fam ? "How far should carers be?" : "How far can you travel?")
                 RdSelChips(items: ["5 km", "10 km", "15 km", "25 km"], multi: false, sel: radiusBinding)
                 RdLabel(title: fam ? "Looking for" : "I am a")
@@ -84,6 +82,11 @@ struct RdLiveProfile: View {
             RdBottomBar { RdCta(title: busy ? "Saving" : "Save") { save() } }
         }.task { await load() }
     }
+    func savePhotos() {
+        guard let u = RdLive.uid else { return }
+        let m = photoKey, g = gallery
+        Task { try? await Backend.saveProfile(u, photoKey: m, card: ["gallery": g]); st.photoKey = m }
+    }
     static func nice(_ r: String) -> String { return r == "au_pair" ? "Au pair" : r.capitalized }
     static func raw(_ l: String) -> String { return l == "Au pair" ? "au_pair" : l.lowercased() }
     func load() async {
@@ -92,6 +95,8 @@ struct RdLiveProfile: View {
         name = p.name == "Member" ? st.firstName : p.name
         about = p.about
         photoKey = p.photoKey
+        gallery = p.gallery
+        avail = RdDaysEditor.fromCard(p.card)
         if !p.postcode.isEmpty { st.postcode = p.postcode }
         types = p.services
         rate = Int(p.rate > 0 ? p.rate : 40)
@@ -110,6 +115,7 @@ struct RdLiveProfile: View {
         busy = true
         let fam = st.isFamily
         var card: [String: Any] = ["careTypes": types.isEmpty ? [RdLive.careType(st.pickedCare)] : types, "maxDistanceKm": st.radius, "auPairHost": ["country": st.country]]
+        card[fam ? "scheduleNeed" : "availability"] = avail.isEmpty ? FieldValue.delete() : RdDaysEditor.toCard(avail)
         if fam { card["kids"] = st.kidsAges.prefix(8).map { ["ageYears": $0] }; card["ageGroups"] = RdLive.bands(st.kidsAges) }
         else { card["rate"] = Double(rate); card["experienceYears"] = years; card["languages"] = langs }
         if !fam && types.contains("au_pair") { card["auPair"] = ["homeCountry": st.home, "destinations": st.dests, "visaNotes": st.visa] as [String: Any]; card["auPairHost"] = ["country": st.home.isEmpty ? st.country : st.home] }

@@ -576,7 +576,7 @@ struct RdVisaCheck: View {
                 }
                 RdCard(tint: RdC.pale) { RdMuted(text: "Families can choose au pairs with an approved visa, or already living in the country.") }
             }
-            RdBottomBar { RdCta(title: "Next") { RdLive.saveSetup(st); st.go("ask") } }
+            RdBottomBar { RdCta(title: "Next") { RdLive.saveSetup(st); st.go("when") } }
         }
     }
 }
@@ -596,27 +596,50 @@ struct RdLivePerson: Identifiable {
 extension RdLive {
     /// Match score. Distance, shared care type, budget and language. Visa never counts.
     static func score(me: Person, p: Person, km: Double, radius: Int) -> (Int, [String]) {
-        var s = 55
         var why: [String] = []
-        let mine = Set(me.services), theirs = Set(p.services)
-        if !mine.isDisjoint(with: theirs) { s += 15; why.append("You both want " + (mine.intersection(theirs).first ?? "").replacingOccurrences(of: "_", with: " ")) }
-        if km >= 0 { s += Int(15 * max(0, 1 - km / Double(max(radius, 1)))); why.append("Only " + Geo.label(km) + " away, inside your " + String(radius) + " km") } else { s += 8 }
-        if me.side == "family", p.rate > 0, me.budgetMax > 0 { if p.rate <= me.budgetMax { s += 10; why.append("Rate fits your budget") } }
-        else if me.side == "carer", me.rate > 0, p.budgetMax > 0 { if me.rate <= p.budgetMax { s += 10; why.append("Their budget fits your rate") } }
-        else { s += 5 }
-        let lang = Set(me.languages).intersection(Set(p.languages))
-        if let l = lang.first { s += 5; why.append("You both speak " + l) }
-        // The sign up picks (Montessori, swimming, calm, homework help and so on) now count.
-        let picks: [(String, String)] = [("routineStyle", "Same approach: "), ("activities", "You both enjoy "), ("personality", "Same style: "), ("tasks", "Help with ")]
-        for (k, lead) in picks {
-            let c = Set((me.card[k] as? [String]) ?? []).intersection(Set((p.card[k] as? [String]) ?? []))
-            if !c.isEmpty { s += min(6, c.count * 3); why.append(lead + c.sorted().joined(separator: ", ").lowercased()) }
-        }
+        let w = RdWeights.normal(me.card["weights"] as? [String: Any])
+        func list(_ q: Person, _ k: String) -> [String] { (q.card[k] as? [String]) ?? [] }
         func on(_ q: Person, _ k: String) -> Bool { (q.card[k] as? Bool) == true }
-        if on(me, "cooking") && on(p, "cooking") { s += 2; why.append("Cooking is a match") }
-        if on(me, "drives") && on(p, "drives") { s += 2; why.append("Driving licence is a match") }
-        if (on(me, "pets") && on(p, "petsOk")) || (on(me, "petsOk") && on(p, "pets")) { s += 2; why.append("Fine with pets") }
-        return (min(99, s), why)
+        func ov(_ a: [String], _ b: [String]) -> Double {
+            if a.isEmpty || b.isEmpty { return 0.5 }
+            return Double(a.filter { b.contains($0) }.count) / Double(min(a.count, b.count))
+        }
+        let mine = Set(me.services), theirs = Set(p.services)
+        let both = mine.intersection(theirs)
+        if let f = both.first { why.append("You both want " + f.replacingOccurrences(of: "_", with: " ")) }
+        var sub: [String: Double] = [:]
+        let dm = me.days, dp = p.days
+        let dd = dm.filter { dp.contains($0) }
+        sub["avail"] = (dm.isEmpty || dp.isEmpty) ? 0.5 : Double(dd.count) / Double(min(dm.count, dp.count))
+        if !dd.isEmpty { why.append("You both can do " + dd.joined(separator: ", ")) }
+        sub["style"] = ov(list(me, "routineStyle") + list(me, "personality"), list(p, "routineStyle") + list(p, "personality"))
+        for (k, lead) in [("routineStyle", "Same approach: "), ("personality", "Same style: ")] {
+            let c = Set(list(me, k)).intersection(Set(list(p, k)))
+            if !c.isEmpty { why.append(lead + c.sorted().joined(separator: ", ").lowercased()) }
+        }
+        func skills(_ q: Person) -> [String] { list(q, "tasks") + (on(q, "cooking") ? ["Cooking"] : []) + (on(q, "drives") ? ["Driving"] : []) }
+        sub["skills"] = ov(skills(me), skills(p))
+        let tc = Set(list(me, "tasks")).intersection(Set(list(p, "tasks")))
+        if !tc.isEmpty { why.append("Help with " + tc.sorted().joined(separator: ", ").lowercased()) }
+        if on(me, "cooking") && on(p, "cooking") { why.append("Cooking is a match") }
+        if on(me, "drives") && on(p, "drives") { why.append("Driving licence is a match") }
+        sub["language"] = ov(me.languages, p.languages)
+        if let l = Set(me.languages).intersection(Set(p.languages)).first { why.append("You both speak " + l) }
+        sub["activities"] = ov(list(me, "activities"), list(p, "activities"))
+        let ac = Set(list(me, "activities")).intersection(Set(list(p, "activities")))
+        if !ac.isEmpty { why.append("You both enjoy " + ac.sorted().joined(separator: ", ").lowercased()) }
+        if km >= 0 {
+            let r = Double(max(radius, 1))
+            sub["place"] = km <= r ? 1 - 0.7 * km / r : max(0, 0.3 - (km - r) / 100)
+            why.append("Only " + Geo.label(km) + " away, inside your " + String(radius) + " km")
+        } else { sub["place"] = 0.5 }
+        if (on(me, "pets") && on(p, "petsOk")) || (on(me, "petsOk") && on(p, "pets")) { why.append("Fine with pets") }
+        if me.side == "family", p.rate > 0, me.budgetMax > 0, p.rate <= me.budgetMax { why.append("Rate fits your budget") }
+        else if me.side == "carer", me.rate > 0, p.budgetMax > 0, me.rate <= p.budgetMax { why.append("Their budget fits your rate") }
+        var t = 0.0, sum = 0.0
+        for k in RdWeights.keys { t += (w[k] ?? 0) * (sub[k] ?? 0.5); sum += (w[k] ?? 0) }
+        let v = 50 + 49 * (t / max(sum, 1)) + (both.isEmpty ? 0 : 3)
+        return (min(99, Int(v.rounded())), why)
     }
 
     /// Real people inside my radius, country picks first for au pairs, then best score.

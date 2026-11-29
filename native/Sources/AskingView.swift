@@ -117,6 +117,7 @@ struct AskingView: View {
     var auPairOverride: Bool? = nil
     var auOnly: Bool = false
     var showAll: Bool = false
+    var showWeights: Bool = false
     var onFinish: (() -> Void)? = nil
     var side: String { sideOverride ?? s.me?.side ?? "family" }
 
@@ -139,6 +140,7 @@ struct AskingView: View {
             Text("One tap ticks a pick. No typing.").font(.custom("Lexend", size: 15, relativeTo: .subheadline)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center)
             Text(showAll ? "Everything in one place" : "Step \(min(step, secs.count - 1) + 1) of \(secs.count)").font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.muted).frame(maxWidth: .infinity, alignment: .center).accessibilityIdentifier("askingStep")
             if !saveErr.isEmpty { Text(saveErr).font(.custom("Lexend", size: 13, relativeTo: .footnote)).foregroundStyle(Brand.ink).padding(.horizontal, 20) }
+            if showAll && showWeights { RdWeightsView() }
             ForEach(showAll ? secs : [cur]) { sec in
             VStack(alignment: .leading, spacing: 10) {
                 Text(sec.title).font(Brand.title(20)).foregroundStyle(Brand.titleColor).padding(.horizontal, 20)

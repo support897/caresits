@@ -366,7 +366,7 @@ struct RdAskMe: View {
         let fam = st.isFamily, au = st.pickedCare == "aupair"
         VStack(spacing: 0) {
             RdHeader(title: "What matters to me")
-            AskingView(sideOverride: fam ? "family" : "carer", auPairOverride: au || (fam && st.pickedCare == "aupair"), auOnly: au, showAll: true, onFinish: { st.back() })
+            AskingView(sideOverride: fam ? "family" : "carer", auPairOverride: au || (fam && st.pickedCare == "aupair"), auOnly: au, showAll: true, showWeights: true, onFinish: { st.back() })
         }
     }
 }
