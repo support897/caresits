@@ -540,22 +540,6 @@ struct RdList: View {
 struct RdFilters: View {
     @EnvironmentObject var st: RdStore
     var body: some View {
-        let c = st.ctx()
-        VStack(spacing: 0) {
-            RdHeader(title: "What matters")
-            RdScroll {
-                RdLabel(title: "Must haves")
-                RdWrap(items: c.au ? ["Police certificate", "Working with children check", "First aid"] : ["Blue Card", "First aid", "Driving licence"], on: c.au ? ["Police certificate"] : ["Blue Card", "First aid"])
-                if c.au {
-                    RdLabel(title: "Visa and place")
-                    RdWrap(items: ["Visa ready only", "Already in Australia"], on: ["Visa ready only"])
-                }
-                RdLabel(title: "How far")
-                RdWrap(items: ["Up to 5 km", "Up to 12 km", "Up to 25 km"], on: ["Up to 12 km"])
-                RdLabel(title: "Language at home")
-                RdWrap(items: ["Spanish", "German", "Mandarin", "Japanese"], on: [c.au ? "German" : "Spanish"])
-            }
-            RdBottomBar { RdCta(title: "Show my matches") { st.back() } }
-        }
+        RdAskMe()
     }
 }
