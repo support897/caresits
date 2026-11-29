@@ -293,15 +293,29 @@ struct RdLivePersonView: View {
                     if p.side == "carer" {
                         HStack(spacing: 8) {
                             RdChip(text: String(p.years) + (p.years == 1 ? " year" : " years") + " with children", icon: "cap")
-                            if p.rate > 0 { RdChip(text: "$" + String(Int(p.rate)) + " an hour", icon: "rate") }
+                            RdMoney(p: p)
                         }.padding(.horizontal, 20).padding(.top, 8)
                         RdTrust(uid: p.id).padding(.horizontal, 20).padding(.top, 6)
                     } else if !p.kids.isEmpty {
                         RdChip(text: "Children aged " + p.kids.map { String($0.age) }.joined(separator: ", "), icon: "child").padding(.horizontal, 20).padding(.top, 8)
                     }
                     if !p.about.isEmpty { RdSection(title: "About", text: p.about) }
+                    if p.side == "carer" {
+                        RdSection(title: "Skills", items: ((p.card["tasks"] as? [String]) ?? []) + ((p.card["cooking"] as? Bool) == true ? ["Cooking"] : []) + ((p.card["drives"] as? Bool) == true ? ["Driving"] : []))
+                        RdSection(title: "Style", items: ((p.card["routineStyle"] as? [String]) ?? []) + ((p.card["personality"] as? [String]) ?? []))
+                        RdSection(title: "Loves doing", items: (p.card["activities"] as? [String]) ?? [])
+                    } else {
+                        RdSection(title: "What they want", items: ((p.card["tasks"] as? [String]) ?? []) + ((p.card["routineStyle"] as? [String]) ?? []) + ((p.card["personality"] as? [String]) ?? []))
+                        RdSection(title: "Activities", items: (p.card["activities"] as? [String]) ?? [])
+                    }
                     if !x.why.isEmpty { RdLabel(title: "Why you match"); ForEach(Array(x.why.enumerated()), id: \.offset) { _, w in RdReason(text: w).padding(.horizontal, 20) } }
                     if !p.languages.isEmpty { RdSection(title: "Languages", items: p.languages) }
+                    if !p.hoursMap.isEmpty {
+                        RdSection(title: p.side == "carer" ? "When " + p.firstName + " is free" : "When they need care")
+                        RdWeekGrid(need: p.hoursMap)
+                    }
+                    if p.side == "carer", p.rate > 0 { RdSection(title: "Pay", text: "$" + String(Int(p.rate)) + " an hour") }
+                    else if p.side == "family", p.budgetMax > 0 { RdSection(title: "They offer", text: "Up to $" + String(Int(p.budgetMax)) + " an hour") }
                     RdLabel(title: "Reviews", sub: reviews.isEmpty ? "No reviews yet." : nil)
                     ForEach(0..<reviews.count, id: \.self) { i in
                         RdCard { HStack { Text(String(repeating: "★", count: reviews[i].0)).foregroundColor(RdC.ras); Spacer(); Text(reviews[i].2).font(RdF.body(12)).foregroundColor(RdC.mut) }; RdMuted(text: reviews[i].1) }

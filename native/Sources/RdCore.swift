@@ -204,10 +204,11 @@ struct RdPick: View {
     var items: [String]
     @State var sel: Int
     var stretch: Bool = true
+    var onPick: ((Int) -> Void)? = nil
     var body: some View {
         HStack(spacing: 6) {
             ForEach(0..<items.count, id: \.self) { i in
-                Button { sel = i } label: {
+                Button { sel = i; onPick?(i) } label: {
                     Text(items[i]).font(RdF.bold(14)).foregroundColor(sel == i ? .white : RdC.ink).lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: stretch ? .infinity : nil).padding(.horizontal, 12).padding(.vertical, 8)
                         .background(sel == i ? RdC.ink : Color.white).clipShape(Capsule()).overlay(Capsule().stroke(sel == i ? RdC.ink : RdC.line, lineWidth: 1))

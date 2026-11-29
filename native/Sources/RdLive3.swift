@@ -34,6 +34,7 @@ struct RdLiveProfile: View {
     @State private var msg = ""
     @State private var loaded = false
     @State private var gallery: [String] = []
+    @State private var budget = 45
     @State private var avail: [String: [String]] = [:]
     var radiusBinding: Binding<[String]> { Binding(get: { [String(st.radius) + " km"] }, set: { v in st.radius = Int((v.first ?? "15 km").split(separator: " ").first ?? "15") ?? 15 }) }
     var countryBinding: Binding<[String]> { Binding(get: { [st.country] }, set: { st.country = $0.first ?? "Australia" }) }
@@ -60,6 +61,8 @@ struct RdLiveProfile: View {
                 if fam {
                     RdLabel(title: "Your children")
                     RdKidsEditor(ages: $st.kidsAges)
+                    RdLabel(title: "My budget per hour", sub: "The most you can pay. Carers see it.")
+                    Stepper("Up to $" + String(budget), value: $budget, in: 15...150).font(RdF.bold(18)).padding(.horizontal, 20)
                 } else {
                     RdLabel(title: "Your rate per hour")
                     Stepper("$" + String(rate), value: $rate, in: 15...120).font(RdF.bold(18)).padding(.horizontal, 20)
@@ -100,6 +103,7 @@ struct RdLiveProfile: View {
         if !p.postcode.isEmpty { st.postcode = p.postcode }
         types = p.services
         rate = Int(p.rate > 0 ? p.rate : 40)
+        budget = Int(p.budgetMax > 0 ? p.budgetMax : 45)
         years = p.years
         langs = p.languages
         st.kidsAges = p.kids.map { $0.age }
@@ -116,7 +120,7 @@ struct RdLiveProfile: View {
         let fam = st.isFamily
         var card: [String: Any] = ["careTypes": types.isEmpty ? [RdLive.careType(st.pickedCare)] : types, "maxDistanceKm": st.radius, "auPairHost": ["country": st.country]]
         card[fam ? "scheduleNeed" : "availability"] = avail.isEmpty ? FieldValue.delete() : RdDaysEditor.toCard(avail)
-        if fam { card["kids"] = st.kidsAges.prefix(8).map { ["ageYears": $0] }; card["ageGroups"] = RdLive.bands(st.kidsAges) }
+        if fam { card["kids"] = st.kidsAges.prefix(8).map { ["ageYears": $0] }; card["ageGroups"] = RdLive.bands(st.kidsAges); card["budgetMax"] = Double(budget) }
         else { card["rate"] = Double(rate); card["experienceYears"] = years; card["languages"] = langs }
         if !fam && types.contains("au_pair") { card["auPair"] = ["homeCountry": st.home, "destinations": st.dests, "visaNotes": st.visa] as [String: Any]; card["auPairHost"] = ["country": st.home.isEmpty ? st.country : st.home] }
         Task {

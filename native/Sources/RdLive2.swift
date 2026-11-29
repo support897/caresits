@@ -13,6 +13,11 @@ struct RdLiveBook: View {
     @State private var busy = false
     @State private var done = false
     @State private var err = ""
+    @State private var kind = 0
+    @State private var mine: [String: (Double, Double)] = [:]
+    @State private var theirs: [String: (Double, Double)] = [:]
+    @State private var score = 0
+    @State private var photo = ""
     var hours: Double { return hrs }
     var from: Date { return day }
     var to: Date { return day.addingTimeInterval(hrs * 3600) }
@@ -28,12 +33,40 @@ struct RdLiveBook: View {
                 RdBottomBar { RdCta(title: "See my bookings") { st.root("bookings") } }
             } else {
                 RdScroll {
+                    HStack(spacing: 12) {
+                        RdRemotePhoto(key: photo).frame(width: 56, height: 56).clipShape(Circle())
+                        VStack(alignment: .leading, spacing: 1) { Text(st.bookName).font(RdF.bold(17)).foregroundColor(RdC.ink); if score > 0 { Text(String(score) + " percent match").font(RdF.body(14)).foregroundColor(RdC.mut) } }
+                        Spacer()
+                        if score > 0 { RdRing(pct: score, size: 46, line: 6) }
+                    }.padding(.horizontal, 20).padding(.vertical, 8)
+                    RdPick(items: ["One time", "Every week", "Permanent"], sel: kind, onPick: { kind = $0 }).padding(.horizontal, 20)
+                    RdMuted(text: "Permanent means ongoing, with a notice period. You can change it later.").padding(.horizontal, 20).padding(.top, 6)
+                    if !mine.isEmpty || !theirs.isEmpty {
+                        RdCard(title: "Your times") {
+                            RdWeekGrid(need: mine, free: theirs, strong: true).padding(.horizontal, -20)
+                            HStack(spacing: 10) {
+                                HStack(spacing: 4) { RoundedRectangle(cornerRadius: 3).fill(RdC.ras).frame(width: 12, height: 12); Text("Booked and free").font(RdF.body(11)).foregroundColor(RdC.mut) }
+                                HStack(spacing: 4) { RoundedRectangle(cornerRadius: 3).fill(RdC.blush).frame(width: 12, height: 12); Text("Booked").font(RdF.body(11)).foregroundColor(RdC.mut) }
+                                HStack(spacing: 4) { RoundedRectangle(cornerRadius: 3).strokeBorder(RdC.sun, style: StrokeStyle(lineWidth: 1.5, dash: [3])).frame(width: 12, height: 12); Text("Free, not booked").font(RdF.body(11)).foregroundColor(RdC.mut) }
+                            }.padding(.top, 4)
+                        }
+                        if !mine.isEmpty {
+                            RdCard(title: "Cost per week") {
+                                let h = RdWeekGrid.hours(mine), sub = (h * Double(rate)).rounded(), fee = (sub * 0.10).rounded()
+                                RdBarRow(left: RdMatch.numText(h) + " hours at $" + String(rate), value: "$" + RdMatch.numText(sub), boldLine: true)
+                                RdBarRow(left: "Service fee 10 percent", value: "$" + RdMatch.numText(fee), boldLine: true)
+                                RdBarRow(left: "Family pays", value: "$" + RdMatch.numText(sub + fee), boldLine: true)
+                                RdMuted(text: st.bookName + " gets 100 percent. The fee is paid by the family on top.")
+                            }
+                        }
+                    }
                     RdLabel(title: "When?")
                     RdDayTime(date: $day)
                     Stepper("Hours: " + String(format: "%.1f", hrs), value: $hrs, in: 1...12, step: 0.5).font(RdF.bold(16)).padding(.horizontal, 20).padding(.top, 8)
                     RdLabel(title: "Pay per hour", sub: "About $" + String(Int(Double(rate) * hours)) + " for " + String(format: "%.1f", hours) + " hours. You pay 10 percent on top. The carer keeps 100 percent.")
                     HStack(spacing: 14) { RdIconButton(icon: "minus") { if rate > 20 { rate -= 1 } }; Text("$" + String(rate)).font(RdF.title(34)).foregroundColor(RdC.ras); RdIconButton(icon: "plus") { if rate < 120 { rate += 1 } } }.padding(.horizontal, 20)
                     RdInput(label: "Note to " + st.bookName, text: $note)
+                    if st.isFamily { HStack(spacing: 8) { RdCta(title: "Try a paid trial day first", style: 1, small: true) { st.go("trial") }; RdCta(title: "Meet and greet first", style: 1, small: true) { Task { if await RdLive.openChat(st, otherUid: st.bookWith) { st.go("chat") } } } }.padding(.horizontal, 20) }
                     RdCard(tint: RdC.pale) { RdMuted(text: "Card payment is not switched on yet. Nothing is charged. Pay the carer directly for now.") }
                     if !err.isEmpty { Text(err).font(RdF.body(13)).foregroundColor(RdC.ras).padding(.horizontal, 20) }
                 }
@@ -45,7 +78,7 @@ struct RdLiveBook: View {
                     let d = DateFormatter(); d.dateFormat = "yyyy-MM-dd"
                     let t = DateFormatter(); t.dateFormat = "HH:mm"
                     Task {
-                        do { try await Backend.createBooking(familyUid: u, carerUid: st.bookWith, date: d.string(from: day), from: t.string(from: from), to: t.string(from: to), rate: Double(rate), note: note); done = true; err = "" }
+                        do { try await Backend.createBooking(familyUid: u, carerUid: st.bookWith, date: d.string(from: day), from: t.string(from: from), to: t.string(from: to), rate: Double(rate), note: (kind == 0 ? "" : (kind == 1 ? "Every week. " : "Permanent. ")) + note); done = true; err = "" }
                         catch { err = error.localizedDescription }
                         busy = false
                     }
@@ -53,6 +86,11 @@ struct RdLiveBook: View {
             }
         }
         .onAppear { if st.bookRate > 0 { rate = Int(st.bookRate) } }
+        .task {
+            if let u = RdLive.uid, let m = await Backend.loadProfile(u) { mine = st.isFamily ? m.hoursMap : [:]; if !st.isFamily { theirs = m.hoursMap } }
+            if let c = await Backend.loadProfile(st.bookWith) { photo = c.photoKey; if st.isFamily { theirs = c.hoursMap } else { mine = c.hoursMap } }
+            if let v = st.viewing, v.p.id == st.bookWith { score = v.score }
+        }
         .onDisappear { st.bookWith = "" }
     }
 }

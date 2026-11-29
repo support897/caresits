@@ -106,6 +106,7 @@ struct RdTinderCard: View {
                                 else if isAu && !dests.isEmpty { RdPlaceRibbon(text: "From " + RdLive.fromOf(p) + ". Picked " + dests.joined(separator: ", "), icon: "globe") }
                                 else { RdPlaceRibbon(text: "Postcode " + p.postcode + (x.km >= 0 ? ", " + Geo.label(x.km) + " away" : "")) }
                                 HStack(spacing: 6) {
+                                    RdMoney(p: p)
                                     if p.side == "family" { RdPill(role: "family") } else { RdPill(role: isAu ? "aupair" : (p.services.first ?? "nanny")) }
                                     Spacer(minLength: 0)
                                     HStack(spacing: 4) { Text("Scroll for more").font(RdF.bold(12)).foregroundColor(RdC.mut); RdIcon(name: "chevron", size: 14).rotationEffect(.degrees(90)) }
