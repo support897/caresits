@@ -50,6 +50,48 @@ function authView(mode){
  if($("#fg"))$("#fg").onclick=async ev=>{ev.preventDefault();const e=$("#e").value.trim();if(!e)return er("Type your email first");await sendPasswordResetEmail(auth,e).catch(()=>{});toast("Reset email sent")};
 }
 
+
+/* ---------- shared pieces: postcodes, countries, days, photos, weights ---------- */
+let PCS=null,PCIDX={},PCSET=new Set(),COUN=null,dataP=null;
+function loadData(){return dataP||(dataP=Promise.all([fetch("postcodes.json").then(r=>r.json()),fetch("countries.json").then(r=>r.json())]).then(([a,b])=>{PCS=a;COUN=b;for(const r of a){PCSET.add(r[0]);if(!PCIDX[r[0]]&&r[3])PCIDX[r[0]]=[r[3],r[4]]}}).catch(()=>{}))}
+const pcSrc=q=>{if(!PCS)return[];const out=[];const num=/^\d/.test(q);for(const r of PCS){if(num?r[0].startsWith(q):r[1].toLowerCase().startsWith(q)){out.push({label:r[0]+" "+r[1]+" "+r[2],pc:r[0],loc:r[1]});if(out.length>=8)return out}}if(!num&&out.length<8)for(const r of PCS){if(r[1].toLowerCase().includes(q)&&!r[1].toLowerCase().startsWith(q)){out.push({label:r[0]+" "+r[1]+" "+r[2],pc:r[0],loc:r[1]});if(out.length>=8)break}}return out};
+const coSrc=q=>(COUN||[]).filter(c=>c.toLowerCase().startsWith(q)).concat((COUN||[]).filter(c=>c.toLowerCase().includes(q)&&!c.toLowerCase().startsWith(q))).slice(0,8).map(c=>({label:c,co:c}));
+function suggest(inp,src,pick){if(!inp)return;const box=document.createElement("div");box.className="sug";box.style.display="none";inp.parentNode.style.position="relative";inp.after(box);
+ const show=()=>{const q=inp.value.trim().toLowerCase();const it=q?src(q):[];box._it=it;box.innerHTML=it.map((x,i)=>`<button type="button" class="si" data-i="${i}">${esc(x.label)}</button>`).join("");box.style.display=it.length?"block":"none"};
+ inp.addEventListener("input",show);inp.addEventListener("focus",show);
+ box.addEventListener("pointerdown",e=>{const b=e.target.closest(".si");if(!b)return;e.preventDefault();const x=box._it[+b.dataset.i];pick(x);box.style.display="none"});
+ inp.addEventListener("blur",()=>setTimeout(()=>{box.style.display="none"},150))}
+const pcOk=(pc,co)=>(co&&co!=="Australia")||PCSET.has(pc);
+const coOk=co=>!COUN||COUN.some(c=>c.toLowerCase()===String(co).toLowerCase());
+const coFix=co=>(COUN||[]).find(c=>c.toLowerCase()===String(co).trim().toLowerCase())||co;
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],DAYL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
+const TIMES=(()=>{const o=[];for(let h=5;h<=23;h++)for(const m of["00","30"]){const hh=String(h).padStart(2,"0"),h12=h%12||12;o.push([hh+":"+m,h12+":"+m+(h<12?"am":"pm")])}return o})();
+function daysEditor(box,av,onChange){const draw=()=>{box.innerHTML=`<div class="chips" style="margin-bottom:8px"><button type="button" class="chip" data-q="wk">Weekdays</button><button type="button" class="chip" data-q="all">Every day</button><button type="button" class="chip" data-q="none">Clear</button></div>`+DAYS.map(d=>{const v=av[d];return`<div class="dayrow"><button type="button" class="chip ${v?"on":""}" data-d="${d}" style="min-width:110px">${DAYL[d]}</button>${v?`<select data-f="${d}|from">${TIMES.map(([k,l])=>`<option value="${k}" ${k===v.from?"selected":""}>${l}</option>`).join("")}</select><span>to</span><select data-f="${d}|to">${TIMES.map(([k,l])=>`<option value="${k}" ${k===v.to?"selected":""}>${l}</option>`).join("")}</select>`:`<span class="mut">Not this day</span>`}</div>`}).join("");
+  box.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(av[d])delete av[d];else av[d]={from:"08:00",to:"17:00"};onChange();draw()});
+  box.querySelectorAll("[data-f]").forEach(x=>x.onchange=()=>{const[d,f]=x.dataset.f.split("|");av[d][f]=x.value;onChange()});
+  box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{for(const d of DAYS)delete av[d];const q=b.dataset.q;if(q!=="none")for(const d of DAYS.slice(0,q==="wk"?5:7))av[d]={from:"08:00",to:"17:00"};onChange();draw()})};draw()}
+const FILES2="https://caresits-files.placenciailse.workers.dev";
+async function uploadPhoto(file){const bm=await createImageBitmap(file);const sc=Math.min(1,1280/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));const id=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(x=>x.toString(16).padStart(2,"0")).join("");const name="photo-"+id+".jpg";
+ const t=await auth.currentUser.getIdToken(),H={authorization:"Bearer "+t,"content-type":"application/json"};
+ const r=await fetch(FILES2+"/v1/link",{method:"POST",headers:H,body:JSON.stringify({class:"user-media",name,ownerUid:me.uid,bytes:blob.size,contentType:"image/jpeg",op:"put"})}).then(x=>x.json());
+ if(!r.url)throw new Error("no link");const key=r.key||"users/"+me.uid+"/gallery/"+name;
+ const hd={};for(const[k,v]of Object.entries(r.headers||{"content-type":"image/jpeg"}))if(k.toLowerCase()!=="content-length")hd[k]=v;
+ const up=await fetch(r.url,{method:"PUT",headers:hd,body:blob});if(!up.ok)throw new Error("upload "+up.status);
+ fetch(FILES2+"/v1/confirm",{method:"POST",headers:H,body:JSON.stringify({class:"user-media",name,ownerUid:me.uid,bytes:blob.size,contentType:"image/jpeg"})}).catch(()=>{});return key}
+function photoMgr(box,keys,onChange){const draw=async()=>{box.innerHTML=`<div class="pgrid">${keys.map((k,i)=>`<div class="pt"><img data-k="${esc(k)}" alt=""><span class="pm">${i===0?"Main":""}</span><div class="pb">${i>0?`<button type="button" data-m="${i}">Make main</button>`:""}<button type="button" data-x="${i}">Remove</button></div></div>`).join("")}${keys.length<6?`<label class="pt padd"><input type="file" accept="image/*" multiple hidden id="pf"><b>+</b><span>Add photos</span></label>`:""}</div><div class="mut" id="pe">First photo is the main one. Up to 6. Show your smile, not children's faces.</div>`;
+  box.querySelectorAll("img[data-k]").forEach(async im=>{const u=await photoUrl(im.dataset.k);if(u)im.src=u});
+  box.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.m,k=keys.splice(i,1)[0];keys.unshift(k);await onChange();draw()});
+  box.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{keys.splice(+b.dataset.x,1);await onChange();draw()});
+  const pf=box.querySelector("#pf");if(pf)pf.onchange=async()=>{const e=box.querySelector("#pe");let bad=0;for(const f of[...pf.files].slice(0,6-keys.length)){e.textContent="Uploading...";try{keys.push(await uploadPhoto(f))}catch(x){bad++}}await onChange();draw();if(bad)box.querySelector("#pe").textContent=bad+" photo(s) could not be saved. Try another."}};draw()}
+const DEFW={avail:25,style:20,skills:20,language:15,place:10,activities:10};
+const WL={avail:["Days and times","calendar"],style:["Care style","blocks"],skills:["Skills and tasks","book"],language:["Language","globe"],place:["Distance","pin"],activities:["Activities","swim"]};
+const normW=w=>{const o={};let t=0;for(const k in DEFW){o[k]=Math.max(0,+((w||{})[k]??DEFW[k])||0);t+=o[k]}if(!t){for(const k in DEFW)o[k]=DEFW[k];t=100}let sum=0;for(const k in o){o[k]=Math.round(o[k]*100/t);sum+=o[k]}const big=Object.keys(o).sort((a,b)=>o[b]-o[a])[0];o[big]+=100-sum;return o};
+function weightsPanel(box,A){const w=A.w=normW(A.w);const draw=()=>{box.innerHTML=Object.keys(DEFW).map(k=>`<div class="wrow"><div class="wl">${csi(WL[k][1],22)}<span>${WL[k][0]}</span><b id="wv-${k}">${w[k]}%</b></div><input type="range" min="0" max="100" value="${w[k]}" data-w="${k}"></div>`).join("")+`<div class="mut">Slide to say what matters most. They always add up to 100.</div>`;
+  box.querySelectorAll("[data-w]").forEach(r=>r.oninput=()=>{const k=r.dataset.w,v=+r.value;const others=Object.keys(w).filter(x=>x!==k);const rest=100-v;const so=others.reduce((a,x)=>a+w[x],0);let t=0;others.forEach(x=>{w[x]=so?Math.round(w[x]*rest/so):Math.round(rest/others.length);t+=w[x]});w[k]=v;const d=100-v-t;if(d){const b=others.sort((a,c)=>w[c]-w[a])[0];w[b]+=d}A.wTouched=true;for(const x in w){const e=box.querySelector("#wv-"+x);if(e)e.textContent=w[x]+"%";const rr=box.querySelector('[data-w="'+x+'"]');if(rr&&x!==k)rr.value=w[x]}})};draw()}
+const ovl=(a,b)=>{a=a||[];b=b||[];if(!a.length||!b.length)return .5;return a.filter(x=>b.includes(x)).length/Math.min(a.length,b.length)};
+function kmBetween(a,b){const A=PCIDX[a],B=PCIDX[b];if(!A||!B)return null;const R=6371,r=x=>x*Math.PI/180,dl=r(B[0]-A[0]),dn=r(B[1]-A[1]);const h=Math.sin(dl/2)**2+Math.cos(r(A[0]))*Math.cos(r(B[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
 /* ---------- setup (care or give first, then icon questions) ---------- */
 const NAT=["Australian","Filipino","Colombian","Brazilian","German","French","British","Irish","Spanish","Italian","Dutch","Polish","Japanese","Korean","Chinese","Indian","Indonesian","Thai","Vietnamese","South African","New Zealander","Canadian","American","Another background"];
 const LANGS=["English","Spanish","Mandarin","Cantonese","Hindi","Arabic","Vietnamese","Italian","Greek","French","German","Filipino"];
@@ -80,8 +122,9 @@ function setupView(edit){
  for(const k of ["personality","routineStyle","activities","languages","tasks"])if(Array.isArray(c0[k]))A.lists[k]=c0[k];
  for(const k of ["drives","ownCar","cooking","pets","petsOk"])if(c0[k]===true)A.flags[k]=true;
  for(const k of ["payOffered","payFloor"])if(typeof c0[k]==="number")A.nums[k]=c0[k];
+ A.avail=JSON.parse(JSON.stringify(c0.availability||c0.scheduleNeed||{}));A.w=c0.weights||null;A.wTouched=!!c0.weights;S.photos=prof?[prof.photo,...(prof.gallery||[])].filter(Boolean):[];loadData();
  {const lk=(rawProf&&rawProf.looking)||{},mu=(lk.musts||{}).nationality,pr=(lk.prefs||{}).nationality;if(Array.isArray(mu)&&mu.length){A.natList=mu;A.natOnly=true}else if(Array.isArray(pr))A.natList=pr}
- const secs=()=>sections(S.side||"family",S.types),total=()=>3+secs().length,fam=()=>S.side==="family";
+ const secs=()=>sections(S.side||"family",S.types),total=()=>5+secs().length,fam=()=>S.side==="family";
  const isOn=p=>{const h=p.home;if(h[0]==="list")return(A.lists[h[1]]||[]).includes(h[2]);if(h[0]==="flag")return!!A.flags[h[1]];if(h[0]==="dev")return!!A.dev[p.id];if(h[0]==="langs")return(A.lists.languages||[]).length>0;if(h[0]==="country")return fam()?A.natList.length>0:!!A.nat;if(h[0]==="onlynat")return A.natOnly;if(h[0]==="chips")return h[2]?A.nums[h[2]]!=null:typeof A.dev[p.id]==="string";return false};
  const tap=p=>{const h=p.home;
   if(h[0]==="list"){const l=A.lists[h[1]]||[],i=l.indexOf(h[2]);i<0?l.push(h[2]):l.splice(i,1);A.lists[h[1]]=l}
@@ -96,33 +139,40 @@ function setupView(edit){
   else if(h[0]==="country"){if(fam()){const i=A.natList.indexOf(o);i<0?A.natList.push(o):A.natList.splice(i,1)}else A.nat=A.nat===o?null:o}
   else if(h[2]){const n=+o.replace(/\D/g,"");A.nums[h[2]]=A.nums[h[2]]===n?undefined:n}
   else{A.dev[p.id]=A.dev[p.id]===o?undefined:o;localStorage.setItem("csdev_"+me.uid,JSON.stringify(A.dev))}};
- const patch=()=>{const card={};for(const k of ["personality","routineStyle","activities","languages","tasks"])card[k]=(A.lists[k]||[]).length?A.lists[k]:null;for(const k of ["drives","ownCar","cooking","pets","petsOk"])card[k]=A.flags[k]?true:null;for(const k of ["payOffered","payFloor"])card[k]=A.nums[k]!=null?A.nums[k]:null;if(!fam())card.nationality=A.nat||null;
+ const patch=()=>{const card={};for(const k of ["personality","routineStyle","activities","languages","tasks"])card[k]=(A.lists[k]||[]).length?A.lists[k]:null;for(const k of ["drives","ownCar","cooking","pets","petsOk"])card[k]=A.flags[k]?true:null;for(const k of ["payOffered","payFloor"])card[k]=A.nums[k]!=null?A.nums[k]:null;if(!fam())card.nationality=A.nat||null;card[fam()?"scheduleNeed":"availability"]=Object.keys(A.avail).length?A.avail:null;if(A.wTouched)card.weights=normW(A.w);
   const looking=fam()?(A.natOnly?{musts:{nationality:A.natList.length?A.natList:null},prefs:{nationality:null}}:{prefs:{nationality:A.natList.length?A.natList:null},musts:{nationality:null}}):null;return{card,looking}};
  const save=async skip=>{
-  if(skip==="edit"){S.name=S.name||prof.name;S.pc=S.pc||prof.pc}else if(!skip){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode");if(bad(S.name))return fail("No emails or numbers please")}
+  if(skip==="edit"){S.name=S.name||prof.name;S.pc=S.pc||prof.pc}else if(!skip){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode");if(!pcOk(S.pc,S.co))return fail("Pick a real postcode from the list");if(bad(S.name))return fail("No emails or numbers please")}
   const side=S.side||"family",types=S.types.length?S.types:["nanny"],{card,looking}=patch();
   const go=$("#go");if(go)go.disabled=true;
-  try{await saveProfile({side,name:S.name.trim()||"Member",postcode:S.pc.trim(),country:S.co,types,ages:S.ages,rate:S.rate,card,looking});await boot()}catch(x){if(go)go.disabled=false;fail("Could not save: "+(x.code||x.message))}};
+  try{await saveProfile({side,name:S.name.trim()||"Member",postcode:S.pc.trim(),country:S.co,types,ages:S.ages,rate:S.rate,card,looking,photos:S.photos.length?S.photos:undefined});await boot()}catch(x){if(go)go.disabled=false;fail("Could not save: "+(x.code||x.message))}};
  const fail=m=>{S.err=m;const e=$("#er");if(e)e.textContent=m};
  const draw=()=>{
   const n=S.step,ss=secs(),last=S.edit?true:n===total()-1;let title="",sub="",body="";
   if(n===0){title="What brings you here?";sub="Pick one. You can change this later.";body=`<div class="big">${[["family","I am looking for care","Nanny, babysitter or au pair for my children","home"],["carer","I give care","I am a nanny, babysitter or au pair","nanny"]].map(([k,t,d,i])=>`<button class="bigc ${S.side===k?"on":""}" data-side="${k}">${csi(i,38)}<span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div>`}
   else if(n===1){title=fam()?"What care fits?":"What do you do?";sub="Pick one or more. You can change this any time.";body=`<div class="big">${RT.map(([k,t,d,i])=>`<button class="bigc ${S.types.includes(k)?"on":""}" data-ty="${k}">${csi(i,38)}<span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div>`}
-  else if(n===2){title="About you";sub=fam()?"Carers see your postcode, not your street.":"Families see your postcode, not your street.";body=`<label class="fld">First name</label><input id="nm" maxlength="30" value="${esc(S.name)}"><label class="fld">Postcode</label><input id="pc" maxlength="10" value="${esc(S.pc)}"><label class="fld">Country</label><select id="co">${["Australia","United Kingdom","Ireland","New Zealand","Canada","United States","Germany","Netherlands","France","Other"].map(c=>`<option ${c===S.co?"selected":""}>${c}</option>`).join("")}</select>`+(fam()?`<label class="fld">How old are your children? Tap to add. No names.</label><div class="chips">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" data-a="${a}">${a}</button>`).join("")}</div><div class="mut" id="ak">${S.ages.length?"Ages: "+S.ages.join(", "):"None added"} <a href="#" id="cl">clear</a></div>`:`<label class="fld">Your rate per hour (AUD)</label><input id="rt" type="number" min="15" max="120" value="${S.rate}">`)}
-  else if(S.edit){title="What matters to me";sub="Tap everything that fits. Nothing is hidden.";body=ss.map(sec=>{const op=sec.picks.filter(p=>A.open===p.id).map(p=>`<div class="opts"><div class="mut">${p.home[0]==="langs"?"Which languages":p.home[0]==="country"?"Which country":p.label}</div><div class="chips">${opts(p).map(o=>`<button class="chip ${chipOn(p,o)?"on":""}" data-o="${esc(o)}" data-pp="${p.id}">${esc(o)}</button>`).join("")}</div></div>`).join("");return`<h3 style="margin-top:18px;font-size:19px">${sec.title}</h3><div class="mut">${sec.note}</div>`+op+`<div class="tiles">${sec.picks.map(p=>`<button class="tile ${isOn(p)?"on":""}" data-p="${p.id}">${csi(p.icon,30)}<span>${p.label}</span>${isOn(p)?'<em>&#10003;</em>':""}</button>`).join("")}</div>`}).join("")}
-  else{const sec=ss[n-3];title=sec.title;sub=sec.note;const op=sec.picks.filter(p=>A.open===p.id).map(p=>`<div class="opts"><div class="mut">${p.home[0]==="langs"?"Which languages":p.home[0]==="country"?"Which country":p.label}</div><div class="chips">${opts(p).map(o=>`<button class="chip ${chipOn(p,o)?"on":""}" data-o="${esc(o)}" data-pp="${p.id}">${esc(o)}</button>`).join("")}</div></div>`).join("");
+  else if(n===2){title="About you";sub=fam()?"Carers see your postcode, not your street.":"Families see your postcode, not your street.";body=`<label class="fld">First name</label><input id="nm" maxlength="30" value="${esc(S.name)}"><label class="fld">Country (type to search)</label><input id="co" autocomplete="off" value="${esc(S.co)}"><label class="fld">Postcode or suburb (type to search)</label><input id="pc" autocomplete="off" maxlength="40" value="${esc(S.pc?(S.pcl||S.pc):"")}">`+(fam()?`<label class="fld">How old are your children? Tap to add. No names.</label><div class="chips">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" data-a="${a}">${a}</button>`).join("")}</div><div class="mut" id="ak">${S.ages.length?"Ages: "+S.ages.join(", "):"None added"} <a href="#" id="cl">clear</a></div>`:`<label class="fld">Your rate per hour (AUD)</label><input id="rt" type="number" min="15" max="120" value="${S.rate}">`)}
+  else if(S.edit){title="What matters to me";sub="Slide what matters most, then tap everything that fits.";body=`<h3 style="margin-top:14px;font-size:19px">How much does each thing matter?</h3><div id="wt"></div>`+ss.map(sec=>{const op=sec.picks.filter(p=>A.open===p.id).map(p=>`<div class="opts"><div class="mut">${p.home[0]==="langs"?"Which languages":p.home[0]==="country"?"Which country":p.label}</div><div class="chips">${opts(p).map(o=>`<button class="chip ${chipOn(p,o)?"on":""}" data-o="${esc(o)}" data-pp="${p.id}">${esc(o)}</button>`).join("")}</div></div>`).join("");return`<h3 style="margin-top:18px;font-size:19px">${sec.title}</h3><div class="mut">${sec.note}</div>`+op+`<div class="tiles">${sec.picks.map(p=>`<button class="tile ${isOn(p)?"on":""}" data-p="${p.id}">${csi(p.icon,30)}<span>${p.label}</span>${isOn(p)?'<em>&#10003;</em>':""}</button>`).join("")}</div>`}).join("")}
+  else if(n===3){title=fam()?"When do you need help?":"When are you free?";sub="Tap the days, then set the hours. You can change this any time.";body=`<div id="dv"></div>`}
+  else if(n===4){title="Add your photos";sub="The first one is your main photo. Add up to 6. Skip if you want.";body=`<div id="pm"></div>`}
+  else{const sec=ss[n-5];title=sec.title;sub=sec.note;const op=sec.picks.filter(p=>A.open===p.id).map(p=>`<div class="opts"><div class="mut">${p.home[0]==="langs"?"Which languages":p.home[0]==="country"?"Which country":p.label}</div><div class="chips">${opts(p).map(o=>`<button class="chip ${chipOn(p,o)?"on":""}" data-o="${esc(o)}" data-pp="${p.id}">${esc(o)}</button>`).join("")}</div></div>`).join("");
    body=op+`<div class="tiles">${sec.picks.map(p=>`<button class="tile ${isOn(p)?"on":""}" data-p="${p.id}">${csi(p.icon,30)}<span>${p.label}</span>${isOn(p)?'<em>&#10003;</em>':""}</button>`).join("")}</div>`}
   R.innerHTML=`<div class="authwrap"><div class="card wiz"><div class="bar">${Array.from({length:total()},(_,i)=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div><div class="wh">${bun()}<a href="#" id="sk">${S.edit?"Close":"Skip for now"}</a></div><h2>${title}</h2><div class="mut">${sub}</div>${body}<div class="err" id="er">${esc(S.err)}</div><div class="row" style="margin-top:14px">${n>0&&!S.edit?'<button class="btn ghost" id="bk">Back</button>':""}<button class="btn" id="go" style="flex:1">${S.edit?"Save":last?"Finish":"Next"}</button></div></div></div>`;
+  if($("#dv"))daysEditor($("#dv"),A.avail,()=>{});
+  if($("#pm"))photoMgr($("#pm"),S.photos,async()=>{});
+  if($("#wt"))weightsPanel($("#wt"),A);
+  if($("#pc"))suggest($("#pc"),pcSrc,x=>{S.pc=x.pc;S.pcl=x.pc+" "+x.loc;$("#pc").value=S.pcl});
+  if($("#co")&&n===2)suggest($("#co"),coSrc,x=>{S.co=x.co;$("#co").value=x.co});
   $("#sk").onclick=e=>{e.preventDefault();if(S.edit)return shell();save(true)};
   if($("#bk"))$("#bk").onclick=()=>{S.err="";grab();S.step--;draw()};
-  $("#go").onclick=()=>{S.err="";grab();if(n===0&&!S.side)return fail("Pick one to go on");if(n===1&&!S.types.length)return fail("Pick at least one");if(n===2&&!S.edit){if(!S.name.trim())return fail("Add your first name");if(!S.pc.trim())return fail("Add your postcode")}if(last)return save(S.edit?"edit":false);S.step++;draw()};
+  $("#go").onclick=()=>{S.err="";grab();if(n===0&&!S.side)return fail("Pick one to go on");if(n===1&&!S.types.length)return fail("Pick at least one");if(n===2&&!S.edit){if(!S.name.trim())return fail("Add your first name");if(!coOk(S.co))return fail("Pick your country from the list");if(!S.pc.trim())return fail("Add your postcode");if(!pcOk(S.pc,S.co))return fail("Pick a real postcode from the list")}if(last)return save(S.edit?"edit":false);S.step++;draw()};
   R.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{S.side=b.dataset.side;S.types=[];draw()});
   R.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{const k=b.dataset.ty,i=S.types.indexOf(k);i<0?S.types.push(k):S.types.splice(i,1);draw()});
   R.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{grab();if(S.ages.length<8){S.ages.push(+b.dataset.a);draw()}});
   if($("#cl"))$("#cl").onclick=e=>{e.preventDefault();grab();S.ages=[];draw()};
   R.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{tap(ss.flatMap(x=>x.picks).find(p=>p.id===b.dataset.p));draw()});
   R.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{chip(ss.flatMap(x=>x.picks).find(p=>p.id===b.dataset.pp),b.dataset.o);draw()});
-  function grab(){if($("#nm"))S.name=$("#nm").value;if($("#pc"))S.pc=$("#pc").value;if($("#co"))S.co=$("#co").value;if($("#rt"))S.rate=+$("#rt").value||30}};
+  function grab(){if($("#nm"))S.name=$("#nm").value;if($("#pc")){const m=$("#pc").value.match(/^\d{4}/);S.pc=m?m[0]:$("#pc").value.trim()}if($("#co")&&S.step===2)S.co=coFix($("#co").value);if($("#rt"))S.rate=+$("#rt").value||30}};
  draw();
 }
 async function saveProfile(o){
@@ -136,6 +186,7 @@ async function saveProfile(o){
  const next={side:o.side||cur.side,displayName:o.name??cur.displayName,postcode:o.postcode??cur.postcode,card,looking:lk,updatedAt:serverTimestamp()};
  for(const k of ["photoUrl","about","level","learningPlan"])if(cur[k]!==undefined)next[k]=cur[k];
  if(o.about!==undefined)next.about=o.about.slice(0,300);
+ if(o.photos){next.photoUrl=o.photos[0]||"";next.card.gallery=o.photos.slice(1)}
  if(!next.postcode)next.postcode="";
  await setDoc(ref,next)}
 
@@ -152,16 +203,19 @@ const avatar=p=>`<div class="ph">${esc((p.first||"?")[0])}</div>`;
 
 const FILES="https://caresits-files.placenciailse.workers.dev",PHOTO={};
 async function photoUrl(key){if(!key)return"";if(PHOTO[key]!==undefined)return PHOTO[key];try{const t=await auth.currentUser.getIdToken();const r=await fetch(FILES+"/v1/link",{method:"POST",headers:{authorization:"Bearer "+t,"content-type":"application/json"},body:JSON.stringify({op:"get",key,ownerUid:me.uid})});const j=await r.json();PHOTO[key]=j.url||""}catch{PHOTO[key]=""}return PHOTO[key]}
-function scoreP(p){let s=55;const why=[],mine=prof.types||[],both=mine.filter(t=>p.types.includes(t));
- if(both.length){s+=15;why.push("You both want "+both[0].replace("_"," "))}
- if(p.pc&&prof.pc&&p.pc===prof.pc){s+=15;why.push("Same postcode "+p.pc)}else if(p.pc&&prof.pc&&p.pc.slice(0,3)===prof.pc.slice(0,3)){s+=10;why.push("Close by, postcode "+p.pc)}else s+=4;
- const mc=prof.card||{},pc=p.card||{},bud=mc.budgetMax;
- if(prof.side==="family"&&p.rate&&bud&&p.rate<=bud){s+=10;why.push("Rate fits your budget")}else s+=5;
- const lg=(mc.languages||[]).filter(l=>(pc.languages||[]).includes(l));if(lg.length){s+=5;why.push("You both speak "+lg[0])}
- for(const [k,lead] of [["routineStyle","Same approach: "],["activities","You both enjoy "],["personality","Same style: "],["tasks","Help with "]]){const c=(mc[k]||[]).filter(v=>(pc[k]||[]).includes(v));if(c.length){s+=Math.min(6,c.length*3);why.push(lead+c.join(", ").toLowerCase())}}
- if(mc.cooking&&pc.cooking){s+=2;why.push("Cooking is a match")}if(mc.drives&&pc.drives){s+=2;why.push("Driving licence is a match")}
- if((mc.pets&&pc.petsOk)||(mc.petsOk&&pc.pets)){s+=2;why.push("Fine with pets")}
- return{s:Math.min(99,s),why}}
+function scoreP(p){const mc=prof.card||{},pc=p.card||{},W=normW(mc.weights),why=[],mine=prof.types||[],both=mine.filter(t=>p.types.includes(t));
+ const dA=Object.keys(mc.availability||mc.scheduleNeed||{}),dB=Object.keys(pc.availability||pc.scheduleNeed||{}),dd=dA.filter(d=>dB.includes(d));
+ const sub={};sub.avail=dA.length&&dB.length?dd.length/Math.min(dA.length,dB.length):.5;if(dd.length)why.push("You both can do "+dd.join(", "));
+ const st=ovl([...(mc.routineStyle||[]),...(mc.personality||[])],[...(pc.routineStyle||[]),...(pc.personality||[])]);sub.style=st;
+ for(const[k,lead]of[["routineStyle","Same approach: "],["personality","Same style: "]]){const c=(mc[k]||[]).filter(v=>(pc[k]||[]).includes(v));if(c.length)why.push(lead+c.join(", ").toLowerCase())}
+ const tk=(c)=>[...(c.tasks||[]),...(c.cooking?["Cooking"]:[]),...(c.drives?["Driving"]:[])];sub.skills=ovl(tk(mc),tk(pc));const tc=(mc.tasks||[]).filter(v=>(pc.tasks||[]).includes(v));if(tc.length)why.push("Help with "+tc.join(", ").toLowerCase());if(mc.cooking&&pc.cooking)why.push("Cooking is a match");if(mc.drives&&pc.drives)why.push("Driving licence is a match");
+ sub.language=ovl(mc.languages,pc.languages);const lg=(mc.languages||[]).filter(l=>(pc.languages||[]).includes(l));if(lg.length)why.push("You both speak "+lg[0]);
+ sub.activities=ovl(mc.activities,pc.activities);const ac=(mc.activities||[]).filter(v=>(pc.activities||[]).includes(v));if(ac.length)why.push("You both enjoy "+ac.join(", ").toLowerCase());
+ const km=kmBetween(prof.pc,p.pc),rad=mc.maxDistanceKm||15;if(km!==null){sub.place=km<=rad?1-.7*km/rad:Math.max(0,.3-(km-rad)/100);why.push(km<1?"Very close by":"About "+Math.round(km)+" km away")}else sub.place=p.pc&&prof.pc&&p.pc===prof.pc?1:p.pc&&prof.pc&&p.pc.slice(0,3)===prof.pc.slice(0,3)?.7:.4;
+ if((mc.pets&&pc.petsOk)||(mc.petsOk&&pc.pets))why.push("Fine with pets");
+ if(both.length)why.unshift("You both want "+both[0].replace("_"," "));
+ if(prof.side==="family"&&p.rate&&mc.budgetMax&&p.rate<=mc.budgetMax)why.push("Rate fits your budget");
+ let t=0,sum=0;for(const k in W){t+=W[k]*sub[k];sum+=W[k]}const v=50+49*(t/(sum||1))+(both.length?3:0);return{s:Math.min(99,Math.round(v)),why}}
 const ring=pct=>`<svg viewBox="0 0 36 36" width="70" height="70"><circle cx="18" cy="18" r="15" fill="none" stroke="#f6cbd3" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#C2345B" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(pct*.942).toFixed(1)} 94.2" transform="rotate(-90 18 18)"/><text x="18" y="22.2" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2D2A35">${pct}</text></svg>`;
 let dmode="deck";
 const VF=JSON.parse(localStorage.getItem("csvf")||"{}");
@@ -336,18 +390,25 @@ const NAT_C=()=>["Australia","Germany","France","United Kingdom","Ireland","New 
 function meView(el){
  const fam=prof.side==="family";
  el.innerHTML=`<h1>Me</h1><div class="panel"><div class="row" style="margin:0"><div class="ph" style="width:72px;aspect-ratio:1;border-radius:50%;font-size:34px">${esc(prof.first[0])}</div><div><h3>${esc(prof.name)}</h3><div class="mut">${esc(me.email||"")}</div></div></div><div id="st" style="margin-top:8px"></div></div>
- <div class="panel"><label class="fld">First name</label><input id="nm" value="${esc(prof.name)}" maxlength="30"><label class="fld">Postcode</label><input id="pc" value="${esc(prof.pc)}" maxlength="10">${fam?`<label class="fld">Kids ages, separated by commas. No names.</label><input id="ak" value="${esc(prof.kids.join(", "))}">`:`<label class="fld">Rate per hour</label><input id="rt" type="number" value="${prof.rate||""}"><label class="fld">Years with children</label><input id="yr" type="number" value="${prof.years||0}">`}<label class="fld">About you</label><textarea id="ab" rows="3" maxlength="300">${esc(prof.about)}</textarea><div class="err" id="er"></div><button class="btn" id="sv" style="width:100%">Save</button></div>
+ <div class="panel"><label class="fld">First name</label><input id="nm" value="${esc(prof.name)}" maxlength="30"><label class="fld">Postcode or suburb (type to search)</label><input id="pc" autocomplete="off" value="${esc(prof.pc)}" maxlength="40">${fam?`<label class="fld">Kids ages, separated by commas. No names.</label><input id="ak" value="${esc(prof.kids.join(", "))}">`:`<label class="fld">Rate per hour</label><input id="rt" type="number" value="${prof.rate||""}"><label class="fld">Years with children</label><input id="yr" type="number" value="${prof.years||0}">`}<label class="fld">About you</label><textarea id="ab" rows="3" maxlength="300">${esc(prof.about)}</textarea><div class="err" id="er"></div><button class="btn" id="sv" style="width:100%">Save</button></div>
  ${fam?"":`<div class="panel"><b>Get paid</b><p class="mut">Set up payouts with Stripe. You keep 100 percent of your rate. Note: your first payout can take longer while Stripe checks your account.</p><button class="btn sm" id="po">Set up payouts</button></div>`}
+ <div class="panel"><b>${fam?"When do you need help?":"When are you free?"}</b><p class="mut">Tap the days, then set the hours.</p><div id="mdv"></div><button class="btn sm" id="dsv" style="margin-top:10px">Save days and times</button></div>
+ <div class="panel"><b>My photos</b><div id="mpm"></div></div>
  <div id="vz"></div>
  <button class="btn ghost" id="tr" style="width:100%;margin-bottom:10px">Take the tour</button>
  <button class="btn ghost" id="pk" style="width:100%;margin-bottom:10px">What matters to me (change my picks)</button>
  <button class="btn ghost" id="lo" style="width:100%">Log out</button>`;
  if($("#pk"))$("#pk").onclick=()=>setupView(true);
  visaPanel();
+ loadData().then(()=>{if($("#pc"))suggest($("#pc"),pcSrc,x=>{$("#pc").value=x.pc+" "+x.loc})});
+ {const av=JSON.parse(JSON.stringify(prof.card.availability||prof.card.scheduleNeed||{}));if($("#mdv"))daysEditor($("#mdv"),av,()=>{});
+  if($("#dsv"))$("#dsv").onclick=async()=>{try{await saveProfile({card:{[fam?"scheduleNeed":"availability"]:Object.keys(av).length?av:null}});await loadProf();toast("Saved")}catch(e){toast("Could not save")}}}
+ if($("#mpm")){const keys=[prof.photo,...(prof.gallery||[])].filter(Boolean);photoMgr($("#mpm"),keys,async()=>{try{await saveProfile({photos:keys});await loadProf()}catch(e){toast("Could not save photos")}})}
  if($("#tr"))$("#tr").onclick=()=>tour(0);
  fetch(API+"/stats?uid="+me.uid).then(r=>r.json()).then(s=>{$("#st").innerHTML=`<span class="pill sun">${s.done} jobs done</span><span class="pill sky">${s.done+s.cancelled?Math.round(s.done/(s.done+s.cancelled)*100)+"% completed":"New here"}</span>${s.strikes?`<span class="pill">${s.strikes} strike${s.strikes>1?"s":""}${s.status==="paused"?" (paused)":s.status==="closed"?" (closed)":""}</span>`:""}`}).catch(()=>{});
  $("#sv").onclick=async()=>{const nm=$("#nm").value.trim(),ab=$("#ab").value.trim();if(bad(nm+" "+ab))return $("#er").textContent="No emails or phone numbers";const card={};if(fam){card.kids=($("#ak").value.match(/\d+/g)||[]).slice(0,8).map(a=>({ageYears:+a}))}else{if(+$("#rt").value>0)card.rate=+$("#rt").value;card.experienceYears=Math.max(0,Math.min(60,+$("#yr").value||0))}
-  try{await saveProfile({name:nm,postcode:$("#pc").value.trim(),about:ab,card});await loadProf();toast("Saved");shell()}catch(e){$("#er").textContent="Could not save: "+e.code}};
+  const pcv=($("#pc").value.match(/^\d{4}/)||[$("#pc").value.trim()])[0];if(!pcOk(pcv,"Australia"))return $("#er").textContent="Pick a real postcode from the list";
+  try{await saveProfile({name:nm,postcode:pcv,about:ab,card});await loadProf();toast("Saved");shell()}catch(e){$("#er").textContent="Could not save: "+e.code}};
  if($("#po"))$("#po").onclick=async()=>{if(!(await needTerms()))return;const r=await api("/pay/onboard",{});if(r.url)location.href=r.url;else toast(r.error||"Payments are not on yet")};
  if($("#po"))api("/pay/ready",{}).then(r=>{if(r.ready){$("#po").parentElement.innerHTML="<b>Get paid</b><p class=\"mut\">Payouts are ready. Families pay safely and you get paid when the job is done. Your first payout can take longer.</p><span class=\"pill sky\">Payouts ready</span>"}}).catch(()=>{});
  $("#lo").onclick=()=>signOut(auth);
@@ -359,7 +420,7 @@ function tour(i=0){const t=TOUR[i];document.getElementById("tour")?.remove();if(
  if(tab!==t[2]){tab=t[2];shell()}
  document.body.insertAdjacentHTML("beforeend",`<div id="tour" style="position:fixed;left:0;right:0;bottom:0;z-index:80;padding:14px"><div class="card" style="max-width:520px;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div class="row" style="margin:0;align-items:center;gap:12px">${bun()}<div><b style="font-size:19px">${t[0]}</b><div class="mut">${t[1]}</div></div></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="tk">Skip tour</button><button class="btn" id="tn" style="flex:1">${i===TOUR.length-1?"Done":"Next"} (${i+1}/${TOUR.length})</button></div></div></div>`);
  $("#tk").onclick=()=>{document.getElementById("tour").remove();localStorage.setItem("cstour_"+me.uid,"1")};$("#tn").onclick=()=>tour(i+1)}
-async function boot(){await loadProf();if(!prof||!prof.side)return setupView();await loadHearts();shell();if(!localStorage.getItem("cstour_"+me.uid))setTimeout(()=>tour(0),600)}
+async function boot(){loadData();await loadProf();if(!prof||!prof.side)return setupView();await loadHearts();shell();if(!localStorage.getItem("cstour_"+me.uid))setTimeout(()=>tour(0),600)}
 {const q=new URLSearchParams(location.search).get("pay");if(q){history.replaceState(null,"",location.pathname);setTimeout(()=>toast(q==="done"?"Done. Thank you.":q==="cancel"?"Payment cancelled. No charge.":"Please finish setup"),1500)}}
 onAuthStateChanged(auth,async u=>{me=u;if(!u){if(unsub){unsub();unsub=null}return authView(location.hash==="#signup"?"signup":"login")}try{await boot()}catch(e){R.innerHTML=`<div class="empty">${bun()}<h3>Something went wrong</h3><p>${esc(e.code||e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`}});
 addEventListener("hashchange",()=>{if(!auth.currentUser)authView(location.hash==="#signup"?"signup":"login")});
