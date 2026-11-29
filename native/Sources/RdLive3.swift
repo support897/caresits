@@ -35,6 +35,8 @@ struct RdLiveProfile: View {
     @State private var loaded = false
     @State private var gallery: [String] = []
     @State private var budget = 45
+    @State private var hpw = 0
+    @State private var flex = false
     @State private var avail: [String: [String]] = [:]
     var radiusBinding: Binding<[String]> { Binding(get: { [String(st.radius) + " km"] }, set: { v in st.radius = Int((v.first ?? "15 km").split(separator: " ").first ?? "15") ?? 15 }) }
     var countryBinding: Binding<[String]> { Binding(get: { [st.country] }, set: { st.country = $0.first ?? "Australia" }) }
@@ -54,6 +56,7 @@ struct RdLiveProfile: View {
                 RdPlaceField(kind: .postcode, text: $st.postcode, country: st.country)
                 RdLabel(title: fam ? "When do you need help?" : "When are you free?", sub: "Tap the days, then set the hours.")
                 RdDaysEditor(avail: $avail)
+                RdHoursBox(fam: fam, hours: $hpw, flex: $flex)
                 RdLabel(title: fam ? "How far should carers be?" : "How far can you travel?")
                 RdSelChips(items: ["5 km", "10 km", "15 km", "25 km"], multi: false, sel: radiusBinding)
                 RdLabel(title: fam ? "Looking for" : "I am a")
@@ -100,6 +103,7 @@ struct RdLiveProfile: View {
         photoKey = p.photoKey
         gallery = p.gallery
         avail = RdDaysEditor.fromCard(p.card)
+        hpw = (p.card["hoursPerWeek"] as? NSNumber)?.intValue ?? 0; flex = (p.card["flexibleTimes"] as? Bool) == true
         if !p.postcode.isEmpty { st.postcode = p.postcode }
         types = p.services
         rate = Int(p.rate > 0 ? p.rate : 40)
@@ -120,6 +124,7 @@ struct RdLiveProfile: View {
         let fam = st.isFamily
         var card: [String: Any] = ["careTypes": types.isEmpty ? [RdLive.careType(st.pickedCare)] : types, "maxDistanceKm": st.radius, "auPairHost": ["country": st.country]]
         card[fam ? "scheduleNeed" : "availability"] = avail.isEmpty ? FieldValue.delete() : RdDaysEditor.toCard(avail)
+        RdHoursBox.put(&card, hours: hpw, flex: flex)
         if fam { card["kids"] = st.kidsAges.prefix(8).map { ["ageYears": $0] }; card["ageGroups"] = RdLive.bands(st.kidsAges); card["budgetMax"] = Double(budget) }
         else { card["rate"] = Double(rate); card["experienceYears"] = years; card["languages"] = langs }
         if !fam && types.contains("au_pair") { card["auPair"] = ["homeCountry": st.home, "destinations": st.dests, "visaNotes": st.visa] as [String: Any]; card["auPairHost"] = ["country": st.home.isEmpty ? st.country : st.home] }

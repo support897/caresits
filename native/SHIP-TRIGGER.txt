@@ -1,1 +1,1 @@
-ship 2611291800 full languages nationalities search, flexible, total hours
+ship 2611291900 hours per week + flexible tick

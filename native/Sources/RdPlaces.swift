@@ -158,11 +158,14 @@ struct RdWhen: View {
     @State private var avail: [String: [String]] = [:]
     @State private var loaded = false
     @State private var money = 40
+    @State private var hpw = 0
+    @State private var flex = false
     var body: some View {
         let fam = st.isFamily
         RdStepFrame(title: fam ? "When do you need help?" : "When are you free?", step: 6, next: "photosetup", nextLabel: "Next", onNext: { save() }, finish: false) {
             RdMuted(text: "Tap the days, then set the hours. You can change this any time.").padding(.horizontal, 20)
             RdDaysEditor(avail: $avail)
+            RdHoursBox(fam: fam, hours: $hpw, flex: $flex)
             RdLabel(title: fam ? "Your budget per hour" : "Your rate per hour", sub: fam ? "The most you can pay. Carers see it." : "What you charge. Families see it.")
             Stepper((fam ? "Up to $" : "$") + String(money), value: $money, in: 15...150).font(RdF.bold(18)).padding(.horizontal, 20)
         }.task { await load() }
@@ -170,6 +173,7 @@ struct RdWhen: View {
     func load() async {
         guard !loaded, let u = RdLive.uid, let p = await Backend.loadProfile(u) else { return }
         avail = RdDaysEditor.fromCard(p.card); loaded = true
+        hpw = (p.card["hoursPerWeek"] as? NSNumber)?.intValue ?? 0; flex = (p.card["flexibleTimes"] as? Bool) == true
         let m = st.isFamily ? p.budgetMax : p.rate; money = Int(m > 0 ? m : (st.isFamily ? 45 : 40))
     }
     func save() {
@@ -178,7 +182,8 @@ struct RdWhen: View {
         let v: Any = avail.isEmpty ? FieldValue.delete() : RdDaysEditor.toCard(avail)
         let mk = st.isFamily ? "budgetMax" : "rate"; let mv = Double(money)
         if !st.isFamily { st.rate = money }
-        Task { try? await Backend.saveProfile(u, card: [key: v, mk: mv]) }
+        var c: [String: Any] = [key: v, mk: mv]; RdHoursBox.put(&c, hours: hpw, flex: flex)
+        Task { try? await Backend.saveProfile(u, card: c) }
     }
 }
 
@@ -307,5 +312,22 @@ struct RdWeightsView: View {
             if Task.isCancelled { return }
             if let u = RdLive.uid { try? await Backend.saveProfile(u, card: ["weights": snap]); await s.reload() }
         }
+    }
+}
+
+/// Exact hours per week (0 = not set) and the flexible tick.
+struct RdHoursBox: View {
+    var fam: Bool
+    @Binding var hours: Int
+    @Binding var flex: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("I am flexible with days and times", isOn: $flex).font(RdF.bold(15)).tint(RdC.ras).padding(.horizontal, 20)
+            Stepper(hours == 0 ? "Hours per week " + (fam ? "you need" : "you want") + ": not set" : "Hours per week: " + String(hours), value: $hours, in: 0...80).font(RdF.bold(16)).padding(.horizontal, 20)
+        }
+    }
+    static func put(_ card: inout [String: Any], hours: Int, flex: Bool) {
+        card["hoursPerWeek"] = hours > 0 ? hours : FieldValue.delete()
+        card["flexibleTimes"] = flex ? true : FieldValue.delete()
     }
 }
