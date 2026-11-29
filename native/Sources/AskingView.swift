@@ -40,8 +40,8 @@ struct Pick: Identifiable { let id: String; let label: String; let icon: BI; let
 struct PickSection: Identifiable { let id: String; let title: String; let note: String; let picks: [Pick] }
 
 enum Asking {
-    static let nationalities = ["Australian", "Filipino", "Colombian", "Brazilian", "German", "French", "British", "Irish", "Spanish", "Italian", "Dutch", "Polish", "Japanese", "Korean", "Chinese", "Indian", "Indonesian", "Thai", "Vietnamese", "South African", "New Zealander", "Canadian", "American", "Another background"]
-    static let languages = ["English", "Spanish", "Mandarin", "Cantonese", "Hindi", "Arabic", "Vietnamese", "Italian", "Greek", "French", "German", "Filipino"]
+    static let nationalities = ["Afghan", "Albanian", "Algerian", "American", "Angolan", "Argentine", "Armenian", "Australian", "Austrian", "Azerbaijani", "Bangladeshi", "Belarusian", "Belgian", "Bolivian", "Bosnian", "Brazilian", "British", "Bulgarian", "Cambodian", "Cameroonian", "Canadian", "Chilean", "Chinese", "Colombian", "Congolese", "Costa Rican", "Croatian", "Cuban", "Czech", "Danish", "Dominican", "Dutch", "Ecuadorian", "Egyptian", "Estonian", "Ethiopian", "Fijian", "Filipino", "Finnish", "French", "Georgian", "German", "Ghanaian", "Greek", "Guatemalan", "Honduran", "Hungarian", "Icelandic", "Indian", "Indonesian", "Iranian", "Iraqi", "Irish", "Israeli", "Italian", "Jamaican", "Japanese", "Jordanian", "Kazakh", "Kenyan", "Korean", "Kuwaiti", "Latvian", "Lebanese", "Lithuanian", "Malaysian", "Mexican", "Moroccan", "Nepalese", "New Zealander", "Nigerian", "Norwegian", "Pakistani", "Panamanian", "Papua New Guinean", "Paraguayan", "Peruvian", "Polish", "Portuguese", "Romanian", "Russian", "Samoan", "Saudi", "Serbian", "Singaporean", "Slovak", "Slovenian", "Somali", "South African", "Spanish", "Sri Lankan", "Sudanese", "Swedish", "Swiss", "Syrian", "Taiwanese", "Thai", "Tongan", "Tunisian", "Turkish", "Ugandan", "Ukrainian", "Uruguayan", "Venezuelan", "Vietnamese", "Zimbabwean", "Another background"]
+    static let languages = ["English", "Spanish", "Mandarin", "Cantonese", "Hindi", "Arabic", "Vietnamese", "Italian", "Greek", "French", "German", "Filipino", "Afrikaans", "Albanian", "Amharic", "Armenian", "Auslan", "Bengali", "Bosnian", "Bulgarian", "Burmese", "Croatian", "Czech", "Danish", "Dutch", "Farsi", "Finnish", "Georgian", "Gujarati", "Hebrew", "Hungarian", "Indonesian", "Japanese", "Khmer", "Korean", "Lao", "Macedonian", "Malay", "Maltese", "Maori", "Nepali", "Norwegian", "Pashto", "Polish", "Portuguese", "Punjabi", "Romanian", "Russian", "Samoan", "Serbian", "Sinhala", "Slovak", "Slovenian", "Somali", "Swahili", "Swedish", "Tagalog", "Tamil", "Telugu", "Thai", "Tongan", "Turkish", "Ukrainian", "Urdu", "Uzbek", "Welsh", "Zulu"]
     static func sections(_ side: String) -> [PickSection] {
         let fam = side == "family"
         let care = [
@@ -165,11 +165,19 @@ struct AskingView: View {
         .task { await load() }
     }
 
+    @State private var q = ""
+    @State private var isFam = false
     // MARK: chips (languages: which one; amounts and lengths as picks)
-    func options(_ p: Pick) -> [String] { if case .chips(let o, _) = p.home { return o }; if case .country = p.home { return Asking.nationalities }; return Asking.languages }
+    func options(_ p: Pick) -> [String] {
+        if case .chips(let o, _) = p.home { return o }
+        let all: [String]; if case .country = p.home { all = Asking.nationalities } else { all = Asking.languages }
+        let t = q.lowercased(); if t.isEmpty { return all }
+        return all.filter { $0.lowercased().contains(t) || chipOn(p, $0) }
+    }
     @ViewBuilder func chipRow(_ p: Pick) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(p.home.isLangs ? "Which one" : (p.home.isCountry ? "Which country" : p.label)).font(.footnote.weight(.semibold)).foregroundStyle(Brand.muted)
+            Text(p.home.isLangs ? (isFam ? "Languages you would like your carer to speak" : "Languages you speak") : (p.home.isCountry ? (isFam ? "Nationalities you would like (optional)" : "Where you are from (optional)") : p.label)).font(.footnote.weight(.semibold)).foregroundStyle(Brand.muted)
+            if p.home.isLangs || p.home.isCountry { TextField("Type to search", text: $q).textFieldStyle(.roundedBorder).autocorrectionDisabled() }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(options(p), id: \.self) { o in
                     let on = chipOn(p, o)
@@ -281,7 +289,7 @@ struct AskingView: View {
         for k in ["personality", "routineStyle", "activities", "languages", "tasks"] { if let l = card[k] as? [String] { lists[k] = l } }
         for k in ["drives", "ownCar", "cooking", "pets", "petsOk"] { if let b = card[k] as? Bool { flags[k] = b } }
         for k in ["payOffered", "payFloor"] { if let n = card[k] as? Int { nums[k] = n } else if let n = card[k] as? NSNumber { nums[k] = n.intValue } }
-        let me = await Backend.loadProfile(uid)
+        let me = await Backend.loadProfile(uid); isFam = me?.side == "family"
         natMine = me?.nationality.isEmpty == false ? me?.nationality : nil
         let mu = me?.looking["musts"] as? [String: Any], pr = me?.looking["prefs"] as? [String: Any]
         if let l = mu?["nationality"] as? [String], !l.isEmpty { natList = l; natOnly = true } else if let l = pr?["nationality"] as? [String] { natList = l; natOnly = false }

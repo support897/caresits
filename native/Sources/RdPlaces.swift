@@ -115,8 +115,10 @@ struct RdDaysEditor: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Text("Total: " + RdMatch.numText(RdDaysEditor.total(avail)) + " hours per week").font(RdF.bold(15)).foregroundColor(RdC.ras)
             HStack(spacing: 8) {
                 quick("Weekdays", 5); quick("Every day", 7)
+                Button { avail = [:]; for d in allDays { avail[d] = ["06:00", "22:00"] } } label: { RdChip(text: "Flexible", on: false) }.buttonStyle(.plain)
                 Button { avail = [:] } label: { RdChip(text: "Clear", on: false) }.buttonStyle(.plain)
             }
             ForEach(allDays, id: \.self) { d in
@@ -134,6 +136,10 @@ struct RdDaysEditor: View {
     }
     func quick(_ t: String, _ n: Int) -> some View {
         Button { avail = [:]; for d in allDays.prefix(n) { avail[d] = ["08:00", "17:00"] } } label: { RdChip(text: t, on: false) }.buttonStyle(.plain)
+    }
+    static func total(_ a: [String: [String]]) -> Double {
+        func h(_ t: String) -> Double { let p = t.split(separator: ":"); return (Double(p.first ?? "0") ?? 0) + (p.count > 1 ? (Double(p[1]) ?? 0) / 60 : 0) }
+        return a.values.reduce(0) { $0 + max(0, h($1.count > 1 ? $1[1] : "0") - h($1[0])) }
     }
     static func toCard(_ a: [String: [String]]) -> [String: Any] {
         var o: [String: Any] = [:]; for (d, v) in a where v.count == 2 { o[d] = ["from": v[0], "to": v[1]] }; return o
